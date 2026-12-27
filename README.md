@@ -1,3 +1,12 @@
+---
+title: Satranc Mac Analizi
+emoji: ♟️
+colorFrom: green
+colorTo: gray
+sdk: docker
+app_port: 7860
+---
+
 # Stockfish 19 — Satranç Stüdyosu
 
 Türkçe koçluk, kalibreli Elo botları, ünlü Büyükustalar, açılış akademisi ve Stockfish maç analizi sunan minimalist satranç masaüstü/web uygulaması.
@@ -29,9 +38,9 @@ pip install -r requirements.txt
    python server.py --host 127.0.0.1 --port 8765 --open
    ```
 
-## Docker ile Yayınlama (Hugging Face Spaces / Render / Railway)
+## Docker / Bulut Yayınlama (Render · Hugging Face Spaces · Railway)
 
-Depodaki `Dockerfile` Linux `stockfish` paketini otomatik kurar ve uygulamayı `$PORT` (varsayılan `7860`) üzerinden başlatır:
+Depodaki `Dockerfile` ve `render.yaml` Linux `stockfish` paketini otomatik kurar ve uygulamayı `$PORT` (varsayılan `7860`) üzerinden başlatır:
 
 ```bash
 docker build -t satranc-studyosu .

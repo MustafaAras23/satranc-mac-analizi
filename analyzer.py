@@ -558,8 +558,10 @@ class QuickEngineManager:
             popen_kwargs: Dict[str, Any] = {"creationflags": subprocess.CREATE_NO_WINDOW} if sys.platform == "win32" else {}
             self._engine = chess.engine.SimpleEngine.popen_uci(str(self.engine_path), **popen_kwargs)
             cpu_cnt = os.cpu_count() or 4
-            threads = max(1, min(4, cpu_cnt // 2))
-            self._engine.configure({"Threads": threads, "Hash": 64})
+            max_thr = int(os.environ.get("SF_MAX_THREADS") or "4")
+            max_hash = int(os.environ.get("SF_MAX_HASH_MB") or "64")
+            threads = max(1, min(max_thr, max(1, cpu_cnt // 2)))
+            self._engine.configure({"Threads": threads, "Hash": max(16, min(64, max_hash))})
             self._info = dict(self._engine.id)
         return self._engine
 
@@ -649,9 +651,10 @@ class GameAnalysisController:
 
         depth = max(6, min(26, int(depth)))
         time_per_move = max(0.15, min(15.0, float(time_per_move)))
-        cpu_max = os.cpu_count() or 4
+        cpu_max = min(os.cpu_count() or 4, int(os.environ.get("SF_MAX_THREADS") or "64"))
+        hash_cap = int(os.environ.get("SF_MAX_HASH_MB") or "2048")
         threads = max(1, min(cpu_max, int(threads)))
-        hash_mb = max(16, min(2048, int(hash_mb)))
+        hash_mb = max(16, min(hash_cap, int(hash_mb)))
         multipv = max(1, min(5, int(multipv)))
 
         # Emit immediate meta event so UI renders board and move list instantly

@@ -1,0 +1,16 @@
+services:
+  - type: web
+    name: satranc-mac-analizi
+    runtime: docker
+    plan: free
+    region: frankfurt
+    healthCheckPath: /api/health
+    envVars:
+      - key: PORT
+        value: "7860"
+      - key: STOCKFISH_PATH
+        value: /usr/games/stockfish
+      - key: SF_MAX_HASH_MB
+        value: "32"
+      - key: SF_MAX_THREADS
+        value: "2"

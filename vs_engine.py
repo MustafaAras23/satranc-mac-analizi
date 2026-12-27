@@ -599,7 +599,9 @@ class VSMatchEngine:
                 popen_kwargs["creationflags"] = subprocess.CREATE_NO_WINDOW
             self._engine = chess.engine.SimpleEngine.popen_uci(str(self.engine_path), **popen_kwargs)
             cpu_cnt = os.cpu_count() or 4
-            self._engine.configure({"Threads": max(1, min(4, cpu_cnt // 2)), "Hash": 128})
+            max_thr = int(os.environ.get("SF_MAX_THREADS") or "4")
+            max_hash = int(os.environ.get("SF_MAX_HASH_MB") or "128")
+            self._engine.configure({"Threads": max(1, min(max_thr, max(1, cpu_cnt // 2))), "Hash": max(16, min(128, max_hash))})
             try:
                 self._engine.configure({"UCI_LimitStrength": False})
             except Exception:
