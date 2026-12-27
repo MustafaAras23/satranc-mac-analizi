@@ -23,6 +23,7 @@ from analyzer import ENGINE_PATH, GameAnalysisController, QuickEngineManager
 from importers import fetch_chesscom_games, fetch_lichess_games
 from opening_lessons import explore_opening_fen, get_opening_lesson, list_opening_lessons
 from parser import legal_moves_map, parse_game_input, san_to_turkish
+from puzzles import PuzzleManager
 from storage import MatchHistoryStore
 from voice import ALLOWED_VOICES, CustomSoundManager, CustomVoiceProfileManager, LocalXTTSManager, NeuralTTSService
 from vs_engine import VSMatchEngine, build_live_coach_feedback, get_opponent, list_opponents
@@ -38,6 +39,7 @@ custom_sounds = CustomSoundManager()
 voice_profile = CustomVoiceProfileManager()
 xtts_manager = LocalXTTSManager()
 vs_engine = VSMatchEngine(ENGINE_PATH)
+puzzle_manager = PuzzleManager()
 
 
 class LifecycleWatchdog:
@@ -251,6 +253,10 @@ class AnalyzerRequestHandler(BaseHTTPRequestHandler):
 
         if path == "/api/vs/opponents":
             self._send_json({"ok": True, **list_opponents()})
+            return
+
+        if path == "/api/puzzles/meta":
+            self._send_json({"ok": True, **puzzle_manager.get_meta()})
             return
 
         if path == "/api/voice-profile":
@@ -482,6 +488,54 @@ class AnalyzerRequestHandler(BaseHTTPRequestHandler):
                 self._send_json({"ok": True, **res})
             except Exception as exc:
                 self._send_json({"ok": False, "error": f"Rakip hamle hatası: {exc}"}, status=HTTPStatus.INTERNAL_SERVER_ERROR)
+            return
+
+        if path == "/api/puzzles/next":
+            try:
+                data = self._read_json_body()
+                puz = puzzle_manager.pick_next(
+                    min_elo=int(data.get("min_elo", 1000)),
+                    max_elo=int(data.get("max_elo", 2000)),
+                    theme=str(data.get("theme", "all")),
+                    exclude_ids=data.get("exclude_ids") or [],
+                    target_elo=int(data["target_elo"]) if data.get("target_elo") is not None else None,
+                )
+                if not puz:
+                    self._send_json({"ok": False, "error": "Uygun bulmaca bulunamadı."}, status=HTTPStatus.NOT_FOUND)
+                else:
+                    self._send_json({"ok": True, "puzzle": puz})
+            except Exception as exc:
+                self._send_json({"ok": False, "error": f"Bulmaca yüklenemedi: {exc}"}, status=HTTPStatus.BAD_REQUEST)
+            return
+
+        if path == "/api/puzzles/check":
+            try:
+                data = self._read_json_body()
+                res = puzzle_manager.check_move(
+                    puzzle_id=str(data.get("puzzle_id") or ""),
+                    step_index=int(data.get("step_index", 1)),
+                    move_uci=str(data.get("move_uci") or ""),
+                )
+                self._send_json({"ok": True, **res})
+            except ValueError as exc:
+                self._send_json({"ok": False, "error": str(exc)}, status=HTTPStatus.BAD_REQUEST)
+            except Exception as exc:
+                self._send_json({"ok": False, "error": f"Hamle doğrulanamadı: {exc}"}, status=HTTPStatus.INTERNAL_SERVER_ERROR)
+            return
+
+        if path == "/api/puzzles/hint":
+            try:
+                data = self._read_json_body()
+                res = puzzle_manager.get_hint(
+                    puzzle_id=str(data.get("puzzle_id") or ""),
+                    step_index=int(data.get("step_index", 1)),
+                    level=int(data.get("level", 1)),
+                )
+                self._send_json({"ok": True, **res})
+            except ValueError as exc:
+                self._send_json({"ok": False, "error": str(exc)}, status=HTTPStatus.BAD_REQUEST)
+            except Exception as exc:
+                self._send_json({"ok": False, "error": f"İpucu üretilemedi: {exc}"}, status=HTTPStatus.INTERNAL_SERVER_ERROR)
             return
 
         if path == "/api/vs/hint":

@@ -64,7 +64,7 @@
     voicePitch: 0,
     neuralTtsReady: true,
     customSounds: {}, // slot -> {url, original_name}
-    activeView: "vs", // "vs" | "analysis" | "openings" | "history"
+    activeView: "vs", // "vs" | "analysis" | "puzzles" | "openings" | "history"
     activeTab: "input", // analysis subtab: "input" | "analysis" | "summary"
     filter: "all", // "all" | "errors" | "critical"
     importPlatform: "chesscom",
@@ -99,6 +99,28 @@
     vsHintArrow: null,
     vsBeaten: {},
     voiceProfile: null,
+
+    // Lichess CC0 Puzzles with Coach state
+    puzzleActive: false,
+    puzzleMeta: null,
+    puzzle: null,
+    puzzleSeq: 0,
+    puzzleFen: START_FEN,
+    puzzleStepIndex: 1,
+    puzzleLastMove: null,
+    puzzleHintLevel: 0,
+    puzzleHintArrow: null,
+    puzzleHighlightSq: null,
+    puzzleSolved: false,
+    puzzleFailedAttempt: false,
+    puzzleUsedSpoiler: false,
+    puzzleBusy: false,
+    puzzleBand: "adaptive",
+    puzzleTheme: "all",
+    puzzleRating: 1200,
+    puzzleStreak: 0,
+    puzzleSolvedCount: 0,
+    puzzleSolvedIds: [],
 
     // Engine & settings
     depth: 16,
@@ -300,6 +322,28 @@
     historyFavFilter: $("historyFavFilter"),
     historyEmpty: $("historyEmpty"),
     historyList: $("historyList"),
+    puzzleSourceSub: $("puzzleSourceSub"),
+    puzzleUserElo: $("puzzleUserElo"),
+    puzzleStreak: $("puzzleStreak"),
+    puzzleBandSelect: $("puzzleBandSelect"),
+    puzzleThemeSelect: $("puzzleThemeSelect"),
+    puzzleTurnDot: $("puzzleTurnDot"),
+    puzzleTurnLabel: $("puzzleTurnLabel"),
+    puzzleRatingBadge: $("puzzleRatingBadge"),
+    puzzleStepLabel: $("puzzleStepLabel"),
+    puzzleIdCode: $("puzzleIdCode"),
+    puzzleThemesRow: $("puzzleThemesRow"),
+    puzzleResultBar: $("puzzleResultBar"),
+    puzzleResultText: $("puzzleResultText"),
+    puzzleLichessLink: $("puzzleLichessLink"),
+    puzzleHintBtn: $("puzzleHintBtn"),
+    puzzleHintBtnLabel: $("puzzleHintBtnLabel"),
+    puzzleSolutionBtn: $("puzzleSolutionBtn"),
+    puzzleAnalyzeBtn: $("puzzleAnalyzeBtn"),
+    puzzleSkipBtn: $("puzzleSkipBtn"),
+    puzzleNextPrimaryBtn: $("puzzleNextPrimaryBtn"),
+    puzzleCoachFeed: $("puzzleCoachFeed"),
+    puzzleSolvedCounter: $("puzzleSolvedCounter"),
   };
 
   // --- Lightweight Web Audio Synthesized Chess Sounds ---
@@ -724,6 +768,9 @@
     if (state.vsActive) {
       return state.vsFen;
     }
+    if (state.puzzleActive && state.puzzle) {
+      return state.puzzleFen;
+    }
     if (state.activeLesson) {
       if (state.lessonPly === 0) return state.activeLesson.start_fen;
       return state.activeLesson.steps[state.lessonPly - 1].fen_after;
@@ -741,6 +788,9 @@
   function getActiveLastMove() {
     if (state.vsActive) {
       return state.vsHistory.length > 0 ? state.vsHistory[state.vsHistory.length - 1] : null;
+    }
+    if (state.puzzleActive && state.puzzle) {
+      return state.puzzleLastMove;
     }
     if (state.activeLesson) {
       if (state.lessonPly === 0) return null;
@@ -984,6 +1034,9 @@
         if (state.selectedSq === sq) {
           sqEl.classList.add("selected");
         }
+        if (state.puzzleActive && state.puzzleHighlightSq === sq) {
+          sqEl.classList.add("puzzle-hint-sq");
+        }
 
         const p = pieces[sq];
         if (
@@ -1074,6 +1127,15 @@
     if (state.vsActive) {
       if (state.vsHintArrow) {
         svg += buildArrowSvg(state.vsHintArrow.from, state.vsHintArrow.to, "#22c55e", 0.9, 15);
+      }
+      el.arrowOverlay.innerHTML = svg;
+      return;
+    }
+
+    // Lichess Puzzle Coach Hint Arrow
+    if (state.puzzleActive) {
+      if (state.puzzleHintArrow) {
+        svg += buildArrowSvg(state.puzzleHintArrow.from, state.puzzleHintArrow.to, "#22c55e", 0.92, 15);
       }
       el.arrowOverlay.innerHTML = svg;
       return;
@@ -1170,6 +1232,25 @@
       if (el.bottomEloPill) {
         el.bottomEloPill.textContent = oppAtTop ? "" : `${state.vsOpponent.elo} Elo`;
         el.bottomEloPill.classList.toggle("hidden", oppAtTop);
+      }
+    } else if (state.puzzleActive && state.puzzle) {
+      const oppIsWhite = state.puzzle.player_color === "black";
+      const oppAtTop = (oppIsWhite && topIsWhite) || (!oppIsWhite && !topIsWhite);
+      el.topPlayerName.textContent = oppAtTop ? `Lichess Bulmaca #${state.puzzle.id}` : "Sen";
+      el.bottomPlayerName.textContent = oppAtTop ? "Sen" : `Lichess Bulmaca #${state.puzzle.id}`;
+      if (el.topAvatarSlot) {
+        el.topAvatarSlot.innerHTML = `<span class="color-dot ${topIsWhite ? "white" : "black"}"></span>`;
+      }
+      if (el.bottomAvatarSlot) {
+        el.bottomAvatarSlot.innerHTML = `<span class="color-dot ${topIsWhite ? "black" : "white"}"></span>`;
+      }
+      if (el.topEloPill) {
+        el.topEloPill.textContent = oppAtTop ? `${state.puzzle.rating} Elo` : `${state.puzzleRating} Elo`;
+        el.topEloPill.classList.remove("hidden");
+      }
+      if (el.bottomEloPill) {
+        el.bottomEloPill.textContent = oppAtTop ? `${state.puzzleRating} Elo` : `${state.puzzle.rating} Elo`;
+        el.bottomEloPill.classList.remove("hidden");
       }
     } else {
       if (el.topAvatarSlot) {
@@ -1272,6 +1353,12 @@
     // Live VS Match Mode!
     if (state.vsActive) {
       handleVsPlayerMove(uci);
+      return;
+    }
+
+    // Lichess Puzzle Mode with Coach!
+    if (state.puzzleActive && state.puzzle) {
+      handlePuzzleMove(uci);
       return;
     }
 
@@ -1938,6 +2025,10 @@
       el.headerModeTitle.textContent = `VS Maç · ${state.vsOpponent.name} (${state.vsOpponent.elo} Elo)`;
       return;
     }
+    if (state.puzzleActive && state.puzzle) {
+      el.headerModeTitle.textContent = `Bulmaca · #${state.puzzle.id} (${state.puzzle.rating} Elo)`;
+      return;
+    }
     if (state.activeLesson) {
       el.headerModeTitle.textContent = `Açılış · ${state.activeLesson.name}`;
       return;
@@ -1945,6 +2036,7 @@
     const labels = {
       vs: "VS Arena",
       analysis: "Maç Analizi",
+      puzzles: "Lichess Bulmacaları",
       openings: "Açılış Akademisi",
       history: "Maç Geçmişi",
     };
@@ -1980,6 +2072,13 @@
     if (viewName !== "vs" && state.vsActive) {
       exitVsToLobby();
     }
+    if (viewName !== "puzzles" && state.puzzleActive) {
+      state.puzzleSeq++;
+      state.puzzleActive = false;
+      state.puzzleBusy = false;
+      state.puzzleHintArrow = null;
+      state.puzzleHighlightSq = null;
+    }
     state.activeView = viewName;
     document.querySelectorAll(".rail-btn").forEach((b) => {
       b.classList.toggle("active", b.dataset.view === viewName);
@@ -1987,13 +2086,17 @@
     document.querySelectorAll(".view-pane").forEach((p) => {
       p.classList.toggle("active", p.id === `view-${viewName}`);
     });
+    if (viewName === "puzzles") {
+      enterPuzzlesMode();
+      return;
+    }
     updateHeaderTitle();
     renderBoard();
     refreshLegalMoves();
   }
 
   function switchTab(tabName) {
-    if (["vs", "openings", "history"].includes(tabName)) {
+    if (["vs", "puzzles", "openings", "history"].includes(tabName)) {
       switchView(tabName);
       return;
     }
@@ -2285,6 +2388,7 @@
     loadVoiceAndCustomSounds();
     loadOpeningsCatalog();
     loadVsOpponents();
+    loadPuzzleState();
     loadVoiceProfile();
 
     const coach = getCurrentCoach();
@@ -3515,6 +3619,466 @@
     }
   }
 
+  // --- Lichess CC0 Puzzles with Coach (1000-2000 Elo) ---
+  function loadPuzzleState() {
+    try {
+      const r = parseInt(localStorage.getItem("sf_puzzle_rating") || "1200", 10);
+      if (!Number.isNaN(r) && r >= 800 && r <= 2400) state.puzzleRating = r;
+      const st = parseInt(localStorage.getItem("sf_puzzle_streak") || "0", 10);
+      if (!Number.isNaN(st) && st >= 0) state.puzzleStreak = st;
+      const sc = parseInt(localStorage.getItem("sf_puzzle_solved_cnt") || "0", 10);
+      if (!Number.isNaN(sc) && sc >= 0) state.puzzleSolvedCount = sc;
+      const ids = JSON.parse(localStorage.getItem("sf_puzzle_solved_ids") || "[]");
+      if (Array.isArray(ids)) state.puzzleSolvedIds = ids.slice(-160);
+    } catch {
+      // ignore storage errors
+    }
+    renderPuzzleStats();
+  }
+
+  function savePuzzleState() {
+    try {
+      localStorage.setItem("sf_puzzle_rating", String(state.puzzleRating));
+      localStorage.setItem("sf_puzzle_streak", String(state.puzzleStreak));
+      localStorage.setItem("sf_puzzle_solved_cnt", String(state.puzzleSolvedCount));
+      localStorage.setItem("sf_puzzle_solved_ids", JSON.stringify(state.puzzleSolvedIds.slice(-160)));
+    } catch {
+      // ignore
+    }
+  }
+
+  function renderPuzzleStats() {
+    if (el.puzzleUserElo) el.puzzleUserElo.textContent = `${state.puzzleRating} Elo`;
+    if (el.puzzleStreak) el.puzzleStreak.textContent = `Seri: ${state.puzzleStreak}`;
+    if (el.puzzleSolvedCounter) el.puzzleSolvedCounter.textContent = `Çözülen: ${state.puzzleSolvedCount}`;
+  }
+
+  function updatePuzzleElo(puzzleElo, win) {
+    const expected = 1 / (1 + Math.pow(10, (puzzleElo - state.puzzleRating) / 400));
+    const k = 24;
+    const delta = Math.round(k * ((win ? 1 : 0) - expected));
+    state.puzzleRating = Math.max(900, Math.min(2200, state.puzzleRating + delta));
+    return delta;
+  }
+
+  function appendPuzzleFeed(text, badgeHtml = "", isOpponent = false) {
+    if (!el.puzzleCoachFeed) return;
+    const coach = getCurrentCoach();
+    const row = document.createElement("div");
+    row.className = `chat-msg ${isOpponent ? "opponent" : "coach"}`;
+    row.innerHTML = `
+      <div class="chat-mini-av">${coach?.avatar || ""}</div>
+      <div class="chat-bubble">
+        <div class="chat-meta"><span>${isOpponent ? "Lichess Bulmaca" : (coach?.name || "Koç")}</span>${badgeHtml}</div>
+        <div>${text}</div>
+      </div>
+    `;
+    el.puzzleCoachFeed.appendChild(row);
+    el.puzzleCoachFeed.scrollTop = el.puzzleCoachFeed.scrollHeight;
+  }
+
+  async function ensurePuzzleMeta() {
+    if (state.puzzleMeta) return;
+    try {
+      const r = await fetch("/api/puzzles/meta");
+      const d = await r.json();
+      if (!d.ok) return;
+      state.puzzleMeta = d;
+      if (el.puzzleSourceSub) {
+        el.puzzleSourceSub.textContent = `${d.count} açık kaynak (CC0) bulmaca · 1000–2000 Elo`;
+      }
+      if (el.puzzleThemeSelect && Array.isArray(d.themes)) {
+        el.puzzleThemeSelect.innerHTML = "";
+        for (const t of d.themes) {
+          const opt = document.createElement("option");
+          opt.value = t.id;
+          opt.textContent = `${t.label} (${t.count})`;
+          el.puzzleThemeSelect.appendChild(opt);
+        }
+        el.puzzleThemeSelect.value = state.puzzleTheme;
+      }
+    } catch {
+      // ignore
+    }
+  }
+
+  async function enterPuzzlesMode() {
+    state.puzzleActive = true;
+    renderPuzzleStats();
+    await ensurePuzzleMeta();
+    if (!state.puzzle) {
+      await loadNextPuzzle();
+    } else {
+      state.flipped = state.puzzle.player_color === "black";
+      updateHeaderTitle();
+      renderBoard();
+      refreshLegalMoves();
+    }
+  }
+
+  function getPuzzleBandRange() {
+    const band = state.puzzleBand || "adaptive";
+    if (band === "adaptive") {
+      return {
+        min_elo: 1000,
+        max_elo: 2000,
+        target_elo: Math.max(1000, Math.min(2000, state.puzzleRating)),
+      };
+    }
+    if (band === "all") return { min_elo: 1000, max_elo: 2000, target_elo: null };
+    const [lo, hi] = band.split("_").map((n) => parseInt(n, 10));
+    return { min_elo: lo || 1000, max_elo: hi || 2000, target_elo: null };
+  }
+
+  async function loadNextPuzzle() {
+    const mySeq = ++state.puzzleSeq;
+    state.puzzleBusy = true;
+    state.puzzleSolved = false;
+    state.puzzleFailedAttempt = false;
+    state.puzzleUsedSpoiler = false;
+    state.puzzleHintLevel = 0;
+    state.puzzleHintArrow = null;
+    state.puzzleHighlightSq = null;
+    state.selectedSq = null;
+    state.legalMoves = {};
+
+    el.puzzleResultBar?.classList.add("hidden");
+    el.puzzleResultBar?.classList.remove("failed");
+    el.puzzleThemesRow?.classList.add("hidden");
+    if (el.puzzleHintBtnLabel) el.puzzleHintBtnLabel.textContent = "Koç İpucu (1/3)";
+    if (el.puzzleHintBtn) el.puzzleHintBtn.disabled = false;
+    if (el.puzzleSolutionBtn) el.puzzleSolutionBtn.disabled = false;
+    if (el.puzzleTurnLabel) el.puzzleTurnLabel.textContent = "Yeni bulmaca yükleniyor…";
+
+    const range = getPuzzleBandRange();
+    try {
+      const res = await fetch("/api/puzzles/next", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          min_elo: range.min_elo,
+          max_elo: range.max_elo,
+          target_elo: range.target_elo,
+          theme: state.puzzleTheme,
+          exclude_ids: state.puzzleSolvedIds.slice(-100),
+        }),
+      });
+      const data = await res.json();
+      if (mySeq !== state.puzzleSeq || !state.puzzleActive) return;
+      if (!data.ok || !data.puzzle) throw new Error(data.error || "Bulmaca yüklenemedi");
+
+      const p = data.puzzle;
+      state.puzzle = p;
+      state.puzzleStepIndex = 1;
+      state.puzzleFen = p.fen_before;
+      state.puzzleLastMove = null;
+      state.flipped = p.player_color === "black";
+
+      const isBlack = p.player_color === "black";
+      if (el.puzzleTurnDot) el.puzzleTurnDot.classList.toggle("black", isBlack);
+      if (el.puzzleTurnLabel) el.puzzleTurnLabel.textContent = isBlack ? "Siyah Oynar — En İyi Hamleyi Bul" : "Beyaz Oynar — En İyi Hamleyi Bul";
+      if (el.puzzleRatingBadge) el.puzzleRatingBadge.textContent = `${p.rating} Elo`;
+      if (el.puzzleStepLabel) el.puzzleStepLabel.textContent = `0 / ${p.total_player_moves} hamle`;
+      if (el.puzzleIdCode) el.puzzleIdCode.textContent = `#${p.id}`;
+      if (el.puzzleCoachFeed) el.puzzleCoachFeed.innerHTML = "";
+      if (el.puzzleLichessLink) {
+        if (p.game_url) {
+          el.puzzleLichessLink.href = p.game_url;
+          el.puzzleLichessLink.classList.remove("hidden");
+        } else {
+          el.puzzleLichessLink.classList.add("hidden");
+        }
+      }
+
+      updateHeaderTitle();
+      renderBoard();
+
+      // Animate opponent's setup move cleanly after 260ms so the player sees the blunder!
+      setTimeout(() => {
+        if (mySeq !== state.puzzleSeq || !state.puzzleActive || !state.puzzle) return;
+        const sm = p.setup_move;
+        const beforePieces = parseFenBoard(p.fen_before).pieces;
+        state.puzzleFen = p.fen_start;
+        state.puzzleLastMove = sm;
+        state.legalMoves = p.legal_moves || {};
+        state.puzzleBusy = false;
+
+        playSound(sm.is_check ? "check" : sm.is_capture ? "capture" : "move");
+        renderBoard({
+          from: sm.from,
+          to: sm.to,
+          rook: sm.is_castling ? getCastlingRookSquares(sm, false) : null,
+          isCapture: sm.is_capture,
+          capturedPiece: sm.is_capture ? beforePieces[sm.to] || null : null,
+        });
+
+        appendPuzzleFeed(p.coach_intro, `<span class="mini-badge" style="background:#22d3ee">${p.rating}</span>`);
+        setStageCoachMessage(p.coach_intro, {
+          tag: `Bulmaca · ${p.rating} Elo`,
+          tagColor: "#22d3ee",
+          speak: true,
+        });
+      }, 260);
+    } catch (err) {
+      state.puzzleBusy = false;
+      showToast(err.message || "Bulmaca yüklenemedi.");
+    }
+  }
+
+  function revealPuzzleThemes(themesTr) {
+    if (!el.puzzleThemesRow || !themesTr?.length) return;
+    el.puzzleThemesRow.innerHTML = themesTr
+      .map((t) => `<span class="puzzle-theme-chip">${t}</span>`)
+      .join("");
+    el.puzzleThemesRow.classList.remove("hidden");
+  }
+
+  async function handlePuzzleMove(uci) {
+    if (!state.puzzleActive || !state.puzzle || state.puzzleBusy || state.puzzleSolved) return;
+    const mySeq = state.puzzleSeq;
+    const p = state.puzzle;
+    state.puzzleBusy = true;
+    state.selectedSq = null;
+
+    try {
+      const res = await fetch("/api/puzzles/check", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          puzzle_id: p.id,
+          step_index: state.puzzleStepIndex,
+          move_uci: uci,
+        }),
+      });
+      const data = await res.json();
+      if (mySeq !== state.puzzleSeq || !state.puzzleActive) return;
+      if (!data.ok) throw new Error(data.error || "Hamle kontrol edilemedi");
+
+      if (!data.correct) {
+        // Wrong move: coach explains why & lets user retry
+        state.puzzleBusy = false;
+        if (!state.puzzleFailedAttempt && !state.puzzleUsedSpoiler) {
+          state.puzzleFailedAttempt = true;
+          const delta = updatePuzzleElo(p.rating, false);
+          state.puzzleStreak = 0;
+          savePuzzleState();
+          renderPuzzleStats();
+          appendPuzzleFeed(
+            `${data.feedback_tr} (${delta} Elo)`,
+            `<span class="mini-badge" style="background:#ef4444">?</span>`
+          );
+        } else {
+          appendPuzzleFeed(data.feedback_tr, `<span class="mini-badge" style="background:#ef4444">?</span>`);
+        }
+        playSound("blunder");
+        setStageCoachMessage(data.feedback_tr, {
+          tag: `Tekrar Dene · ${data.attempted_tr || ""}`,
+          tagColor: "#ef4444",
+          speak: true,
+        });
+        renderBoard();
+        return;
+      }
+
+      // Correct move! Animate player's move first
+      const pm = data.player_move;
+      const beforePieces = parseFenBoard(state.puzzleFen).pieces;
+      state.puzzleFen = data.fen_after_player;
+      state.puzzleLastMove = pm;
+      state.puzzleHintArrow = null;
+      state.puzzleHighlightSq = null;
+      state.puzzleHintLevel = 0;
+      if (el.puzzleHintBtnLabel) el.puzzleHintBtnLabel.textContent = "Koç İpucu (1/3)";
+      if (el.puzzleStepLabel) el.puzzleStepLabel.textContent = `${data.completed_steps} / ${data.total_steps} hamle`;
+
+      playSound(pm.is_checkmate ? "check" : pm.is_capture ? "capture" : "move");
+      renderBoard({
+        from: pm.from,
+        to: pm.to,
+        rook: pm.is_castling ? getCastlingRookSquares(pm, false) : null,
+        isCapture: pm.is_capture,
+        capturedPiece: pm.is_capture ? beforePieces[pm.to] || null : null,
+        isCheckmate: pm.is_checkmate,
+      });
+
+      if (data.solved) {
+        state.puzzleSolved = true;
+        state.puzzleBusy = false;
+        state.legalMoves = {};
+        let eloMsg = "";
+        if (!state.puzzleFailedAttempt && !state.puzzleUsedSpoiler) {
+          const delta = updatePuzzleElo(p.rating, true);
+          state.puzzleStreak++;
+          eloMsg = ` (+${Math.max(1, delta)} Elo)`;
+        }
+        state.puzzleSolvedCount++;
+        if (!state.puzzleSolvedIds.includes(p.id)) state.puzzleSolvedIds.push(p.id);
+        savePuzzleState();
+        renderPuzzleStats();
+        revealPuzzleThemes(data.themes_tr || p.themes_tr);
+
+        if (el.puzzleResultBar && el.puzzleResultText) {
+          el.puzzleResultBar.classList.remove("hidden", "failed");
+          el.puzzleResultText.textContent = `Bulmaca Çözüldü!${eloMsg}`;
+        }
+        if (el.puzzleHintBtn) el.puzzleHintBtn.disabled = true;
+        if (el.puzzleSolutionBtn) el.puzzleSolutionBtn.disabled = true;
+
+        appendPuzzleFeed(
+          `${data.feedback_tr}${eloMsg}`,
+          `<span class="mini-badge" style="background:#22c55e">✓</span>`
+        );
+        setStageCoachMessage(data.feedback_tr, {
+          tag: `Çözüldü${eloMsg}`,
+          tagColor: "#22c55e",
+          speak: true,
+        });
+        return;
+      }
+
+      // Multi-move puzzle: animate opponent's forced reply after 520ms
+      const om = data.opp_move;
+      setTimeout(() => {
+        if (mySeq !== state.puzzleSeq || !state.puzzleActive) return;
+        const oppBefore = parseFenBoard(state.puzzleFen).pieces;
+        state.puzzleFen = data.fen_after;
+        state.puzzleLastMove = om;
+        state.legalMoves = data.legal_moves || {};
+        state.puzzleStepIndex = data.next_step_index;
+        state.puzzleBusy = false;
+
+        playSound(om.is_check ? "check" : om.is_capture ? "capture" : "move");
+        renderBoard({
+          from: om.from,
+          to: om.to,
+          rook: om.is_castling ? getCastlingRookSquares(om, false) : null,
+          isCapture: om.is_capture,
+          capturedPiece: om.is_capture ? oppBefore[om.to] || null : null,
+        });
+
+        appendPuzzleFeed(data.feedback_tr, `<span class="mini-badge" style="background:#22c55e">✓</span>`);
+        setStageCoachMessage(data.feedback_tr, {
+          tag: `Doğru · Adım ${data.completed_steps}/${data.total_steps}`,
+          tagColor: "#22c55e",
+          speak: true,
+        });
+      }, 520);
+    } catch (err) {
+      state.puzzleBusy = false;
+      showToast(err.message || "Hamle doğrulanamadı.");
+      renderBoard();
+    }
+  }
+
+  async function requestPuzzleHint() {
+    if (!state.puzzleActive || !state.puzzle || state.puzzleBusy || state.puzzleSolved) return;
+    const nextLvl = Math.min(3, state.puzzleHintLevel + 1);
+    try {
+      const res = await fetch("/api/puzzles/hint", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          puzzle_id: state.puzzle.id,
+          step_index: state.puzzleStepIndex,
+          level: nextLvl,
+        }),
+      });
+      const d = await res.json();
+      if (!d.ok) throw new Error(d.error || "İpucu alınamadı");
+      state.puzzleHintLevel = d.level;
+      if (d.level >= 3) state.puzzleUsedSpoiler = true;
+      state.puzzleHighlightSq = d.highlight_from || null;
+      state.puzzleHintArrow = d.arrow_from && d.arrow_to ? { from: d.arrow_from, to: d.arrow_to } : null;
+
+      if (d.level === 1 && d.theme_label) {
+        revealPuzzleThemes([d.theme_label]);
+      }
+      if (el.puzzleHintBtnLabel) {
+        el.puzzleHintBtnLabel.textContent = d.level < 3 ? `Koç İpucu (${d.level + 1}/3)` : "Hamle Gösterildi";
+      }
+
+      renderBoard();
+      appendPuzzleFeed(d.text_tr, `<span class="mini-badge" style="background:#eab308">${d.level}/3</span>`);
+      setStageCoachMessage(d.text_tr, {
+        tag: `Koç İpucu ${d.level}/3`,
+        tagColor: "#eab308",
+        speak: true,
+      });
+    } catch (err) {
+      showToast(err.message || "İpucu alınamadı.");
+    }
+  }
+
+  async function showPuzzleSolution() {
+    if (!state.puzzleActive || !state.puzzle || state.puzzleBusy || state.puzzleSolved) return;
+    const mySeq = state.puzzleSeq;
+    const p = state.puzzle;
+    state.puzzleBusy = true;
+    state.puzzleUsedSpoiler = true;
+    state.puzzleStreak = 0;
+    if (!state.puzzleFailedAttempt) {
+      state.puzzleFailedAttempt = true;
+      updatePuzzleElo(p.rating, false);
+    }
+    savePuzzleState();
+    renderPuzzleStats();
+    state.puzzleHintArrow = null;
+    state.puzzleHighlightSq = null;
+    state.legalMoves = {};
+
+    const remaining = (p.solution || []).filter((s) => s.step_index >= state.puzzleStepIndex);
+    const lineStr = remaining.map((s) => s.tr_san).join(" → ");
+    const introMsg = `Çözümü birlikte izleyelim: ${lineStr}`;
+    appendPuzzleFeed(introMsg, `<span class="mini-badge" style="background:#22d3ee">Çözüm</span>`);
+    setStageCoachMessage(introMsg, { tag: "Koç Çözümü", tagColor: "#22d3ee", speak: true });
+    revealPuzzleThemes(p.themes_tr);
+
+    for (const step of remaining) {
+      if (mySeq !== state.puzzleSeq || !state.puzzleActive) return;
+      const beforePieces = parseFenBoard(state.puzzleFen).pieces;
+      state.puzzleFen = step.fen_after;
+      state.puzzleLastMove = step;
+      playSound(step.is_check ? "check" : step.is_capture ? "capture" : "move");
+      renderBoard({
+        from: step.from,
+        to: step.to,
+        rook: step.is_castling ? getCastlingRookSquares(step, false) : null,
+        isCapture: step.is_capture,
+        capturedPiece: step.is_capture ? beforePieces[step.to] || null : null,
+        isCheckmate: step.is_checkmate,
+      });
+      await new Promise((r) => setTimeout(r, 720));
+    }
+
+    if (mySeq !== state.puzzleSeq || !state.puzzleActive) return;
+    state.puzzleSolved = true;
+    state.puzzleBusy = false;
+    if (el.puzzleResultBar && el.puzzleResultText) {
+      el.puzzleResultBar.classList.remove("hidden");
+      el.puzzleResultBar.classList.add("failed");
+      el.puzzleResultText.textContent = `Çözüm gösterildi · ${lineStr}`;
+    }
+    if (el.puzzleHintBtn) el.puzzleHintBtn.disabled = true;
+    if (el.puzzleSolutionBtn) el.puzzleSolutionBtn.disabled = true;
+  }
+
+  async function exportPuzzleToAnalysis() {
+    if (!state.puzzle) return;
+    const p = state.puzzle;
+    const allSans = [p.setup_move.san, ...(p.solution || []).map((s) => s.san)].join(" ");
+    state.currentSource = "lichess";
+    state.flipped = p.player_color === "black";
+    switchView("analysis");
+    switchTab("input");
+    el.fenInput.value = p.fen_before;
+    el.movesInput.value = allSans;
+    await previewMoves();
+    if (state.moves.length >= 1) {
+      goToPly(1, true);
+    }
+    showToast(`Lichess #${p.id} bulmacası Stockfish Analiz Stüdyosuna aktarıldı!`);
+  }
+
   // --- Persistent Match History (SQLite) ---
   async function loadHistoryList() {
     const q = el.historySearch ? el.historySearch.value.trim() : "";
@@ -3680,6 +4244,21 @@
         requestVsBotMove();
       });
     }
+
+    // Lichess Puzzles Event Bindings
+    el.puzzleBandSelect?.addEventListener("change", () => {
+      state.puzzleBand = el.puzzleBandSelect.value;
+      if (state.puzzleActive) loadNextPuzzle();
+    });
+    el.puzzleThemeSelect?.addEventListener("change", () => {
+      state.puzzleTheme = el.puzzleThemeSelect.value;
+      if (state.puzzleActive) loadNextPuzzle();
+    });
+    el.puzzleHintBtn?.addEventListener("click", requestPuzzleHint);
+    el.puzzleSolutionBtn?.addEventListener("click", showPuzzleSolution);
+    el.puzzleAnalyzeBtn?.addEventListener("click", exportPuzzleToAnalysis);
+    el.puzzleSkipBtn?.addEventListener("click", loadNextPuzzle);
+    el.puzzleNextPrimaryBtn?.addEventListener("click", loadNextPuzzle);
 
     // VS Match Arena Event Bindings
     $("vsSubGm").addEventListener("click", () => {

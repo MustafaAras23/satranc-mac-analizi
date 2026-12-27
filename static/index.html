@@ -8,7 +8,7 @@
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500;600;700&display=swap" />
-  <link rel="stylesheet" href="/styles.css?v=linear2" />
+  <link rel="stylesheet" href="/styles.css?v=puzzles2" />
 </head>
 <body class="theme-vintage">
   <div class="app-shell">
@@ -33,6 +33,13 @@
             <path d="M3 3v18h18"/><path d="m19 9-5 5-4-4-3 3"/>
           </svg>
           <span>Analiz</span>
+        </button>
+
+        <button class="rail-btn" data-view="puzzles" id="navPuzzles" title="Lichess CC0 1000–2000 Elo Taktik Bulmacaları">
+          <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round">
+            <circle cx="12" cy="12" r="9"/><circle cx="12" cy="12" r="5"/><circle cx="12" cy="12" r="1.5" fill="currentColor"/>
+          </svg>
+          <span>Bulmaca</span>
         </button>
 
         <button class="rail-btn" data-view="openings" id="navOpenings" title="İnteraktif Türkçe Açılış Dersleri">
@@ -586,6 +593,84 @@
             </div>
           </div>
 
+          <!-- VIEW: LICHESS PUZZLES WITH COACH -->
+          <div class="view-pane" id="view-puzzles">
+            <div class="panel-header">
+              <div>
+                <h2 class="panel-title">Lichess Bulmacaları</h2>
+                <p class="panel-sub" id="puzzleSourceSub">400 açık kaynak (CC0) bulmaca · 1000–2000 Elo</p>
+              </div>
+              <div class="puzzle-stats-strip">
+                <span class="puzzle-stat-pill elo" id="puzzleUserElo" title="Bulmaca Elo Puanın">1200 Elo</span>
+                <span class="puzzle-stat-pill streak" id="puzzleStreak" title="Üst Üste Doğru Seri">Seri: 0</span>
+              </div>
+            </div>
+
+            <div class="puzzle-toolbar">
+              <div class="puzzle-filter-row">
+                <label class="puzzle-filter-field">
+                  <span>Elo Bandı</span>
+                  <select id="puzzleBandSelect">
+                    <option value="adaptive" selected>Seviyeme Göre (±160)</option>
+                    <option value="all">Tümü (1000–2000)</option>
+                    <option value="1000_1200">1000–1200 Elo</option>
+                    <option value="1200_1400">1200–1400 Elo</option>
+                    <option value="1400_1600">1400–1600 Elo</option>
+                    <option value="1600_1800">1600–1800 Elo</option>
+                    <option value="1800_2000">1800–2000 Elo</option>
+                  </select>
+                </label>
+                <label class="puzzle-filter-field">
+                  <span>Taktik Tema</span>
+                  <select id="puzzleThemeSelect">
+                    <option value="all" selected>Tüm Temalar</option>
+                  </select>
+                </label>
+              </div>
+            </div>
+
+            <div class="puzzle-active-card">
+              <div class="puzzle-card-top">
+                <div class="puzzle-id-group">
+                  <span class="puzzle-turn-dot" id="puzzleTurnDot"></span>
+                  <strong id="puzzleTurnLabel">Bulmaca yükleniyor…</strong>
+                  <span class="elo-badge" id="puzzleRatingBadge">—</span>
+                </div>
+                <div class="puzzle-step-meta">
+                  <span class="muted-tag" id="puzzleStepLabel">0 / 0</span>
+                  <span class="puzzle-id-code" id="puzzleIdCode"></span>
+                </div>
+              </div>
+
+              <div class="puzzle-themes-row hidden" id="puzzleThemesRow"></div>
+
+              <div class="puzzle-result-bar hidden" id="puzzleResultBar">
+                <span id="puzzleResultText">Tebrikler, çözdün!</span>
+                <div class="puzzle-result-actions">
+                  <a id="puzzleLichessLink" class="btn-xs ghost hidden" target="_blank" rel="noopener noreferrer">Lichess</a>
+                  <button id="puzzleNextPrimaryBtn" class="btn-xs primary">Sonraki Bulmaca →</button>
+                </div>
+              </div>
+
+              <div class="puzzle-tools-bar">
+                <button id="puzzleHintBtn" class="tool-btn accent" title="Koçtan adım adım ipucu al (1: Fikir · 2: Taş · 3: Hamle Oku)">
+                  <svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M15 14c.2-1 .7-1.7 1.5-2.5 1-.9 1.5-2.2 1.5-3.5A6 6 0 0 0 6 8c0 1 .2 2.2 1.5 3.5.7.7 1.3 1.5 1.5 2.5"/><path d="M9 18h6"/><path d="M10 22h4"/></svg>
+                  <span id="puzzleHintBtnLabel">Koç İpucu (1/3)</span>
+                </button>
+                <button id="puzzleSolutionBtn" class="tool-btn" title="Çözümü tahtada oynatarak gör">Çözümü Göster</button>
+                <button id="puzzleAnalyzeBtn" class="tool-btn" title="Bu bulmacayı Stockfish 19 Analiz Stüdyosunda aç">Stockfish</button>
+                <button id="puzzleSkipBtn" class="tool-btn" title="Yeni bulmacaya geç">Sonraki →</button>
+              </div>
+            </div>
+
+            <div class="vs-chat-feed" id="puzzleCoachFeed"></div>
+
+            <div class="puzzle-footer-strip">
+              <span id="puzzleSolvedCounter">Çözülen: 0</span>
+              <span>Kaynak: Lichess Open Database (CC0)</span>
+            </div>
+          </div>
+
           <!-- VIEW 3: OPENINGS ACADEMY -->
           <div class="view-pane" id="view-openings">
             <div class="openings-catalog" id="openingsCatalog">
@@ -879,6 +964,6 @@
   <script src="/pieces.js"></script>
   <script src="/coaches.js?v=sabo2"></script>
   <script src="/opponents.js"></script>
-  <script src="/app.js?v=sabo2"></script>
+  <script src="/app.js?v=puzzles2"></script>
 </body>
 </html>

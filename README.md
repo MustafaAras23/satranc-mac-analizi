@@ -14,6 +14,7 @@ Türkçe koçluk, kalibreli Elo botları, ünlü Büyükustalar, açılış akad
 ## Özellikler
 - **VS Arena:** Boltzmann/Softmax tabanlı 15 kalibreli Elo botu (`400–3200 Elo`) ve kendi açılış repertuvarlarına sahip 10 ünlü Büyükusta (Morphy, Capablanca, Tal, Polgár, Karpov, Fischer, Nakamura, Anand, Kasparov, Carlsen).
 - **Stockfish Maç Analizi:** Chess.com / Lichess PGN içe aktarma, hamle sınıflandırma (`Parlak`, `Harika`, `En İyi`, `Kusur`, `Hata`, `Büyük Hata`), Win% doğruluk puanı, değerlendirme grafiği ve taktik tespiti.
+- **Lichess Bulmacaları + Koç:** Lichess açık kaynak (`CC0`) veritabanından seçilmiş `1000–2000 Elo` arası 400 taktik bulmaca, tema ve Elo filtresi, 3 kademeli koç ipucu, sesli Türkçe yönlendirme ve Stockfish analizine aktarım.
 - **Açılış Akademisi:** 20 temel açılış için adım adım Türkçe anlatım ve interaktif pratik modu.
 - **Türkçe Sesli Koç:** `edge-tts` sinirsel Türkçe sesler (`Ahmet` / `Emel`) ve isteğe bağlı yerel GPU **XTTS-v2** ses klonlama sunucusu (`xtts_server.py`).
 - **Minimalist Arayüz:** Katmanlı koyu tema, mat ahşap satranç tahtası, `Inter` + `JetBrains Mono` tipografi.
