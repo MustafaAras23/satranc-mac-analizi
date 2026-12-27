@@ -1,0 +1,2 @@
+python-chess>=1.999
+edge-tts>=7.0.0

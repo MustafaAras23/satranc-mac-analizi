@@ -1,0 +1,884 @@
+<!DOCTYPE html>
+<html lang="tr">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Stockfish 19 — Satranç Stüdyosu</title>
+  <link rel="icon" type="image/svg+xml" href="/favicon.svg" />
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500;600;700&display=swap" />
+  <link rel="stylesheet" href="/styles.css?v=linear2" />
+</head>
+<body class="theme-vintage">
+  <div class="app-shell">
+    <!-- Left Vertical Pro Navigation Rail -->
+    <aside class="nav-rail" aria-label="Ana Menü">
+      <div class="rail-brand" title="Stockfish 19 Satranç Stüdyosu">
+        <svg viewBox="0 0 32 32" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+          <path d="M8 26h16M10 22h12l-1-6c3-2 4-6 2-9-2-3-6-4-9-2l-2-2-1 4-4 3 1 3 5-1-2 4z" fill="currentColor" fill-opacity="0.22"/>
+        </svg>
+      </div>
+
+      <nav class="rail-nav">
+        <button class="rail-btn active" data-view="vs" id="navVs" title="Elo Botları ve Büyükustalarla VS Maç">
+          <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round">
+            <polyline points="14.5 17.5 3 6 3 3 6 3 17.5 14.5"/><line x1="13" y1="19" x2="19" y2="13"/><line x1="16" y1="16" x2="20" y2="20"/><line x1="19" y1="21" x2="21" y2="19"/><polyline points="14.5 6.5 18 3 21 3 21 6 17.5 9.5"/><line x1="5" y1="14" x2="9" y2="18"/><line x1="7" y1="17" x2="4" y2="20"/><line x1="3" y1="19" x2="5" y2="21"/>
+          </svg>
+          <span>VS Maç</span>
+        </button>
+
+        <button class="rail-btn" data-view="analysis" id="navAnalysis" title="Stockfish 19 Maç Analizi">
+          <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round">
+            <path d="M3 3v18h18"/><path d="m19 9-5 5-4-4-3 3"/>
+          </svg>
+          <span>Analiz</span>
+        </button>
+
+        <button class="rail-btn" data-view="openings" id="navOpenings" title="İnteraktif Türkçe Açılış Dersleri">
+          <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round">
+            <path d="M2 3h6a4 4 0 0 1 4 4v14a3 3 0 0 0-3-3H2z"/><path d="M22 3h-6a4 4 0 0 0-4 4v14a3 3 0 0 1 3-3h7z"/>
+          </svg>
+          <span>Açılışlar</span>
+        </button>
+
+        <button class="rail-btn" data-view="history" id="navHistory" title="Kaydedilen Analiz Geçmişi">
+          <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round">
+            <circle cx="12" cy="12" r="9"/><polyline points="12 7 12 12 15.5 14"/>
+          </svg>
+          <span>Geçmiş</span>
+          <span class="rail-badge hidden" id="historyCount">0</span>
+        </button>
+      </nav>
+
+      <div class="rail-footer">
+        <button class="rail-util-btn" id="customizeBtn" title="Tahta, Taş Seti, Eğitmen ve Animasyonları Özelleştir">
+          <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round">
+            <circle cx="13.5" cy="6.5" r="1"/><circle cx="17.5" cy="10.5" r="1"/><circle cx="8.5" cy="7.5" r="1"/><circle cx="6.5" cy="12.5" r="1"/>
+            <path d="M12 2C6.5 2 2 6.5 2 12s4.5 10 10 10c.9 0 1.6-.7 1.6-1.6 0-.4-.2-.8-.4-1.1-.3-.3-.4-.7-.4-1.1 0-.9.7-1.6 1.6-1.6H16c3.3 0 6-2.7 6-6 0-4.9-4.5-8.6-10-8.6z"/>
+          </svg>
+          <span>Görünüm</span>
+        </button>
+
+        <button class="rail-util-btn" id="voiceSettingsBtn" title="Koç Sesi, Ses Profili ve Tepki Klipleri">
+          <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round">
+            <path d="M12 2a3 3 0 0 0-3 3v7a3 3 0 0 0 6 0V5a3 3 0 0 0-3-3z"/><path d="M19 10v2a7 7 0 0 1-14 0v-2"/><line x1="12" y1="19" x2="12" y2="22"/>
+          </svg>
+          <span>Ses</span>
+        </button>
+
+        <button class="rail-util-btn" id="voiceToggle" title="Otomatik Türkçe Sesli Koç (Açık/Kapalı)">
+          <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round">
+            <path d="M2 10v3"/><path d="M6 6v11"/><path d="M10 3v18"/><path d="M14 8v7"/><path d="M18 5v13"/><path d="M22 10v3"/>
+          </svg>
+          <span>Koç Sesi</span>
+        </button>
+
+        <button class="rail-util-btn active" id="soundToggle" title="Tahta Ses Efektleri (Açık/Kapalı)">
+          <svg id="soundIconOn" viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round">
+            <polygon points="11 5 6 9 2 9 2 15 6 15 11 19 11 5"/><path d="M15.54 8.46a5 5 0 0 1 0 7.07"/><path d="M19.07 4.93a10 10 0 0 1 0 14.14"/>
+          </svg>
+          <svg id="soundIconOff" class="hidden" viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round">
+            <polygon points="11 5 6 9 2 9 2 15 6 15 11 19 11 5"/><line x1="22" y1="9" x2="16" y2="15"/><line x1="16" y1="9" x2="22" y2="15"/>
+          </svg>
+          <span>Efekt</span>
+        </button>
+      </div>
+    </aside>
+
+    <!-- Main Studio Column (Slim Header + Workspace Grid) -->
+    <div class="studio-main">
+      <header class="studio-header">
+        <div class="header-left">
+          <div class="studio-title-group">
+            <h1 id="headerModeTitle">Satranç Stüdyosu</h1>
+            <span class="header-sep" aria-hidden="true"></span>
+            <span class="engine-pill" id="engineStatus">
+              <span class="dot"></span>
+              <span id="engineStatusText">Stockfish 19 bağlanıyor…</span>
+            </span>
+          </div>
+        </div>
+
+        <div class="header-right">
+          <div class="segmented compact" title="Hamle Notasyon Dili">
+            <button id="notationEn" class="seg-btn active" data-notation="en">EN · Nf3</button>
+            <button id="notationTr" class="seg-btn" data-notation="tr">TR · Af3</button>
+          </div>
+
+          <button class="header-coach-chip" id="headerCoachChip" title="Eğitmeni ve görünümü değiştir">
+            <span class="header-coach-av" id="headerCoachAv"></span>
+            <span class="header-coach-label" id="headerCoachLabel">Koç Defne</span>
+          </button>
+        </div>
+      </header>
+
+      <main class="workspace">
+        <!-- Center Stage: Coach Speech Banner + Eval Bar + Chessboard + Transport -->
+        <section class="board-stage">
+          <!-- Illustrated Turkish Coach + Sleek Speech Bubble -->
+          <div class="coach-stage-bar" id="coachStageBar">
+            <button class="coach-avatar-btn" id="coachAvatarBtn" title="Eğitmeni değiştir">
+              <div class="coach-avatar-frame" id="stageCoachAvatar"></div>
+              <span class="coach-name-pill" id="stageCoachName">Koç Defne</span>
+            </button>
+            <div class="speech-bubble" id="stageSpeechBubble">
+              <div class="speech-bubble-top">
+                <span class="speech-tag hidden" id="stageSpeechTag"></span>
+                <button class="bubble-speak-btn" id="stageSpeakBtn" title="Mesajı Türkçe sesli dinle">
+                  <svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round">
+                    <polygon points="11 5 6 9 2 9 2 15 6 15 11 19 11 5"/><path d="M15.54 8.46a5 5 0 0 1 0 7.07"/>
+                  </svg>
+                </button>
+              </div>
+              <p class="speech-text" id="stageSpeechText">Hoş geldin! Elo botları veya Büyükustalarla VS maça başlayabilir, ya da maçını analiz edebilirsin.</p>
+            </div>
+          </div>
+
+          <!-- Top Player Plate -->
+          <div class="player-bar" id="topPlayerBar">
+            <div class="player-info">
+              <div class="player-av-slot" id="topAvatarSlot"><span class="color-dot black" id="topColorDot"></span></div>
+              <div class="player-meta">
+                <div class="player-name-line">
+                  <span class="player-name" id="topPlayerName">Siyah</span>
+                  <span class="player-elo-pill hidden" id="topEloPill"></span>
+                </div>
+                <span class="captured-row" id="topCaptured"></span>
+              </div>
+            </div>
+            <div class="player-acc hidden" id="topAccBadge">—</div>
+          </div>
+
+          <!-- Board Core: Eval Bar + 8x8 Interactive Board -->
+          <div class="board-core">
+            <div class="eval-bar-wrap" title="Stockfish Konum Değerlendirmesi">
+              <div class="eval-bar" id="evalBar">
+                <div class="eval-fill-white" id="evalFillWhite" style="height: 50%"></div>
+                <span class="eval-label top" id="evalLabelTop"></span>
+                <span class="eval-label bottom" id="evalLabelBottom">0.00</span>
+              </div>
+            </div>
+
+            <div class="board-shell">
+              <div class="board-inner">
+                <div class="chessboard" id="chessboard"></div>
+                <div class="fx-layer" id="fxLayer"></div>
+                <svg class="arrow-overlay" id="arrowOverlay" viewBox="0 0 800 800" preserveAspectRatio="none"></svg>
+              </div>
+
+              <div class="promo-modal hidden" id="promoModal">
+                <div class="promo-card">
+                  <div class="promo-title">Terfi Taşı Seçin</div>
+                  <div class="promo-choices" id="promoChoices"></div>
+                </div>
+              </div>
+            </div>
+          </div>
+
+          <!-- Bottom Player Plate -->
+          <div class="player-bar" id="bottomPlayerBar">
+            <div class="player-info">
+              <div class="player-av-slot" id="bottomAvatarSlot"><span class="color-dot white" id="bottomColorDot"></span></div>
+              <div class="player-meta">
+                <div class="player-name-line">
+                  <span class="player-name" id="bottomPlayerName">Beyaz</span>
+                  <span class="player-elo-pill hidden" id="bottomEloPill"></span>
+                </div>
+                <span class="captured-row" id="bottomCaptured"></span>
+              </div>
+            </div>
+            <div class="player-acc hidden" id="bottomAccBadge">—</div>
+          </div>
+
+          <!-- Exploration Banner -->
+          <div class="explore-banner hidden" id="exploreBanner">
+            <div class="explore-left">
+              <span class="explore-badge">Varyant</span>
+              <span class="explore-moves" id="exploreMovesText"></span>
+            </div>
+            <div class="explore-actions">
+              <button id="exploreUndoBtn" class="btn-xs">Geri</button>
+              <button id="exploreReturnBtn" class="btn-xs primary">Ana Maça Dön</button>
+            </div>
+          </div>
+
+          <!-- Minimal Pro Transport Dock -->
+          <div class="controls-bar">
+            <div class="nav-group">
+              <button id="btnFirst" class="ctrl-btn" title="Başlangıç (Home)">
+                <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polygon points="19 20 9 12 19 4 19 20"/><line x1="5" y1="19" x2="5" y2="5"/></svg>
+              </button>
+              <button id="btnPrev" class="ctrl-btn" title="Önceki Hamle (←)">
+                <svg viewBox="0 0 24 24" width="17" height="17" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round"><polyline points="15 18 9 12 15 6"/></svg>
+              </button>
+              <button id="btnPlay" class="ctrl-btn play-btn" title="Otomatik Oynat (Boşluk)">
+                <svg viewBox="0 0 24 24" width="16" height="16" fill="currentColor"><polygon points="6 4 20 12 6 20 6 4"/></svg>
+              </button>
+              <button id="btnNext" class="ctrl-btn" title="Sonraki Hamle (→)">
+                <svg viewBox="0 0 24 24" width="17" height="17" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round"><polyline points="9 18 15 12 9 6"/></svg>
+              </button>
+              <button id="btnLast" class="ctrl-btn" title="Son Hamle (End)">
+                <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polygon points="5 4 15 12 5 20 5 4"/><line x1="19" y1="5" x2="19" y2="19"/></svg>
+              </button>
+            </div>
+            <div class="tool-group">
+              <button id="btnFlip" class="ctrl-btn text-btn" title="Tahtayı Çevir (F)">
+                <svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="m17 2 4 4-4 4"/><path d="M3 11v-1a4 4 0 0 1 4-4h14"/><path d="m7 22-4-4 4-4"/><path d="M21 13v1a4 4 0 0 1-4 4H3"/></svg>
+                <span>Çevir</span>
+              </button>
+              <button id="btnArrowToggle" class="ctrl-btn text-btn active" title="En İyi Hamle Okunu Göster/Gizle">
+                <svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><line x1="7" y1="17" x2="17" y2="7"/><polyline points="7 7 17 7 17 17"/></svg>
+                <span>Oklar</span>
+              </button>
+            </div>
+          </div>
+        </section>
+
+        <!-- Right Dedicated Studio Panel -->
+        <aside class="side-panel">
+          <!-- VIEW 1: VS MATCH ARENA -->
+          <div class="view-pane active" id="view-vs">
+            <!-- Lobby -->
+            <div class="vs-lobby" id="vsLobby">
+              <div class="panel-header">
+                <div>
+                  <h2 class="panel-title">VS Arena</h2>
+                  <p class="panel-sub">Kalibreli Elo botları ve gerçek Dünya Şampiyonları</p>
+                </div>
+              </div>
+
+              <div class="vs-toolbar">
+                <div class="segmented full" role="tablist">
+                  <button class="seg-btn active" id="vsSubBots" data-vssub="bots">Elo Botları (400–3200)</button>
+                  <button class="seg-btn" id="vsSubGm" data-vssub="gm">Ünlü Ustalar (10)</button>
+                </div>
+
+                <div class="vs-settings-grid">
+                  <div class="vs-setting-row">
+                    <span class="setting-label">Taş Rengin</span>
+                    <div class="segmented compact" id="vsColorPicker">
+                      <button class="seg-btn active" data-vscolor="white">Beyaz</button>
+                      <button class="seg-btn" data-vscolor="random">Rastgele</button>
+                      <button class="seg-btn" data-vscolor="black">Siyah</button>
+                    </div>
+                  </div>
+                  <div class="vs-setting-row">
+                    <span class="setting-label">Rakip Hızı</span>
+                    <div class="segmented compact" id="vsSpeedPicker">
+                      <button class="seg-btn" data-vsspeed="fast">Hızlı</button>
+                      <button class="seg-btn active" data-vsspeed="normal">Doğal</button>
+                      <button class="seg-btn" data-vsspeed="calm">Sakin</button>
+                      <button class="seg-btn" data-vsspeed="slow">Yavaş</button>
+                    </div>
+                  </div>
+                </div>
+              </div>
+
+              <div class="pane-scroll">
+                <div class="vs-bot-grid" id="vsBotGrid"></div>
+                <div class="vs-gm-list hidden" id="vsGmList"></div>
+              </div>
+            </div>
+
+            <!-- Active Match -->
+            <div class="vs-match-view hidden" id="vsMatchView">
+              <div class="vs-match-header">
+                <div class="vs-opp-card">
+                  <div class="vs-opp-av" id="vsActiveAvatar"></div>
+                  <div class="vs-opp-info">
+                    <div class="vs-opp-name-row">
+                      <strong id="vsActiveName">Acemi Bot</strong>
+                      <span class="elo-badge" id="vsActiveElo">400 Elo</span>
+                    </div>
+                    <div class="vs-opp-status" id="vsStatusText">Sıra sende — hamleni oyna!</div>
+                  </div>
+                </div>
+                <button id="vsBackLobbyBtn" class="btn-xs ghost">Rakipler</button>
+              </div>
+
+              <!-- Error Recovery Banner (shown only if an API error occurs) -->
+              <div class="vs-retry-banner hidden" id="vsRetryBanner">
+                <span id="vsRetryMsg">Rakip hamlesi alınamadı.</span>
+                <button id="vsRetryBtn" class="btn-xs primary">Tekrar Dene</button>
+              </div>
+
+              <!-- Post-Game Result Banner -->
+              <div class="vs-result-banner hidden" id="vsResultBanner">
+                <div class="vs-result-title" id="vsResultTitle">Tebrikler, Kazandın!</div>
+                <div class="vs-result-actions">
+                  <button id="vsNextEloBtn" class="btn-xs primary hidden">+200 Elo'ya Çık</button>
+                  <button id="vsAnalyzeGameBtn" class="btn-xs primary">Maçı Analiz Et</button>
+                  <button id="vsRematchBtn" class="btn-xs">Rövanş</button>
+                </div>
+              </div>
+
+              <!-- Clean Action Bar -->
+              <div class="vs-tools-bar">
+                <button id="vsHintBtn" class="tool-btn accent" title="Stockfish + Eğitmen İpucu">
+                  <svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M15 14c.2-1 .7-1.7 1.5-2.5 1-.9 1.5-2.2 1.5-3.5A6 6 0 0 0 6 8c0 1 .2 2.2 1.5 3.5.7.7 1.3 1.5 1.5 2.5"/><path d="M9 18h6"/><path d="M10 22h4"/></svg>
+                  <span>İpucu</span>
+                </button>
+                <button id="vsUndoBtn" class="tool-btn" title="Son hamleyi geri al">
+                  <svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 7v6h6"/><path d="M21 17a9 9 0 0 0-9-9 9 9 0 0 0-6 2.3L3 13"/></svg>
+                  <span>Geri Al</span>
+                </button>
+                <button id="vsAnalyzeLiveBtn" class="tool-btn" title="Şu ana kadarki maçı analiz et">
+                  <svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 3v18h18"/><path d="m19 9-5 5-4-4-3 3"/></svg>
+                  <span>Analiz</span>
+                </button>
+                <button id="vsResignBtn" class="tool-btn danger" title="Maçtan çekil">
+                  <svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 15s1-1 4-1 5 2 8 2 4-1 4-1V3s-1 1-4 1-5-2-8-2-4 1-4 1z"/><line x1="4" y1="22" x2="4" y2="15"/></svg>
+                  <span>Teslim</span>
+                </button>
+                <select id="vsInMatchSpeed" class="vs-speed-select" title="Rakip düşünme süresi">
+                  <option value="fast">Hızlı (0.5s)</option>
+                  <option value="normal" selected>Doğal (~2s)</option>
+                  <option value="calm">Sakin (~3s)</option>
+                  <option value="slow">Yavaş (~4.5s)</option>
+                </select>
+              </div>
+
+              <div class="vs-chat-feed" id="vsChatFeed"></div>
+              <div class="vs-moves-strip" id="vsMovesStrip">Henüz hamle yapılmadı.</div>
+            </div>
+          </div>
+
+          <!-- VIEW 2: ANALYSIS STUDIO (Maç Gir · Canlı Analiz · Özet) -->
+          <div class="view-pane" id="view-analysis">
+            <nav class="sub-tabs" aria-label="Analiz Bölümleri">
+              <button class="subtab-btn active" data-subtab="input">Maç Gir</button>
+              <button class="subtab-btn" data-subtab="analysis">Canlı Analiz</button>
+              <button class="subtab-btn" data-subtab="summary">Maç Özeti</button>
+            </nav>
+
+            <!-- SUB-TAB: INPUT -->
+            <div class="tab-pane active" id="tab-input">
+              <div class="pane-scroll">
+                <div class="card">
+                  <div class="card-head">
+                    <h3>Hamleleri Yapıştır veya Tahtada Oyna</h3>
+                    <div class="mini-actions">
+                      <button id="boardUndoBtn" class="btn-xs">Geri Al</button>
+                      <button id="clearInputBtn" class="btn-xs">Temizle</button>
+                    </div>
+                  </div>
+                  <p class="hint">
+                    Chess.com / Lichess PGN, İngilizce (<code>1. e4 e5 2. Nf3</code>), Türkçe (<code>1. e4 e5 2. Af3 Fc4</code>) veya UCI (<code>e2e4 e7e5</code>) yazabilir ya da doğrudan sol tahtadan hamle oynayabilirsiniz.
+                  </p>
+                  <textarea
+                    id="movesInput"
+                    rows="5"
+                    spellcheck="false"
+                    placeholder="Örnek:&#10;1. e4 e5 2. Nf3 Nc6 3. Bc4 Bc5 4. c3 Nf6 5. d4 exd4...&#10;&#10;veya Türkçe:&#10;1. e4 e5 2. Af3 Ac6 3. Fc4 Fc5..."
+                  ></textarea>
+
+                  <details class="fen-details">
+                    <summary>Özel Başlangıç Pozisyonu (FEN)</summary>
+                    <input id="fenInput" type="text" placeholder="Boş bırakılırsa standart başlangıç konumu kullanılır" />
+                  </details>
+
+                  <div class="error-box hidden" id="inputError"></div>
+
+                  <div class="cta-row">
+                    <button id="analyzeBtn" class="btn-primary">Stockfish 19 ile Analiz Et</button>
+                    <button id="previewBtn" class="btn-secondary">Tahtaya Yükle</button>
+                  </div>
+                </div>
+
+                <div class="card">
+                  <div class="card-head">
+                    <h3>Çevrimiçi Maç İçe Aktar</h3>
+                    <div class="segmented compact">
+                      <button class="seg-btn active" id="platChesscom" data-platform="chesscom">Chess.com</button>
+                      <button class="seg-btn" id="platLichess" data-platform="lichess">Lichess</button>
+                    </div>
+                  </div>
+                  <div class="import-row">
+                    <input id="importUsername" type="text" placeholder="Kullanıcı adı (ör. Hikaru, DrNykterstein)" />
+                    <button id="importFetchBtn" class="btn-secondary">Getir</button>
+                  </div>
+                  <div class="error-box hidden" id="importError"></div>
+                  <div class="import-list hidden" id="importList"></div>
+                </div>
+
+                <div class="card">
+                  <div class="card-head">
+                    <h3>Motor Derinliği</h3>
+                    <span class="muted-tag" id="depthSummary">Derinlik 16</span>
+                  </div>
+                  <div class="preset-grid" id="depthPresets">
+                    <button class="preset-btn" data-depth="12" data-time="0.6"><strong>Hızlı</strong><span>d12</span></button>
+                    <button class="preset-btn active" data-depth="16" data-time="1.4"><strong>Dengeli</strong><span>d16</span></button>
+                    <button class="preset-btn" data-depth="20" data-time="2.5"><strong>Derin</strong><span>d20</span></button>
+                    <button class="preset-btn" data-depth="22" data-time="4.0"><strong>Ultra</strong><span>d22</span></button>
+                  </div>
+                  <div class="sliders-row">
+                    <label class="slider-item">
+                      <span>CPU Çekirdek: <strong id="threadsVal">6</strong></span>
+                      <input id="threadsSlider" type="range" min="1" max="16" value="6" />
+                    </label>
+                    <label class="slider-item">
+                      <span>Varyant (MultiPV): <strong id="multipvVal">3</strong></span>
+                      <input id="multipvSlider" type="range" min="1" max="5" value="3" />
+                    </label>
+                  </div>
+                </div>
+
+                <div class="card">
+                  <div class="card-head">
+                    <h3>Örnek Klasik Maçlar</h3>
+                    <span class="muted-tag">Tek tıkla yükle</span>
+                  </div>
+                  <div class="examples-list" id="examplesList"></div>
+                </div>
+              </div>
+            </div>
+
+            <!-- SUB-TAB: ANALYSIS -->
+            <div class="tab-pane" id="tab-analysis">
+              <div class="progress-banner hidden" id="progressBanner">
+                <div class="progress-top">
+                  <span id="progressText">Analiz başlatılıyor…</span>
+                  <button id="cancelBtn" class="btn-xs danger">Durdur</button>
+                </div>
+                <div class="progress-track">
+                  <div class="progress-fill" id="progressFill" style="width: 0%"></div>
+                </div>
+              </div>
+
+              <div class="analysis-layout">
+                <div class="meta-strip" id="metaStrip">
+                  <div class="opening-chip" id="openingChip">Açılış bekleniyor…</div>
+                  <div class="acc-mini-pair" id="accMiniPair">
+                    <span class="acc-mini white" title="Beyaz Doğruluğu"><span class="swatch-dot w"></span><strong id="miniAccW">—</strong></span>
+                    <span class="acc-mini black" title="Siyah Doğruluğu"><span class="swatch-dot b"></span><strong id="miniAccB">—</strong></span>
+                  </div>
+                </div>
+
+                <div class="chart-card">
+                  <div class="chart-head">
+                    <span>Değerlendirme Grafiği</span>
+                    <span class="chart-hover-val" id="chartHoverVal"></span>
+                  </div>
+                  <div class="chart-wrap" id="evalChartWrap">
+                    <svg id="evalChart" viewBox="0 0 420 96" preserveAspectRatio="none"></svg>
+                  </div>
+                </div>
+
+                <div class="coach-card" id="coachCard">
+                  <div class="coach-empty" id="coachEmpty">
+                    Hamlelerinizi <strong>Maç Gir</strong> sekmesinden yapıştırıp <strong>Stockfish 19 ile Analiz Et</strong> butonuna tıklayın.
+                  </div>
+                  <div class="coach-content hidden" id="coachContent">
+                    <div class="coach-header">
+                      <div class="coach-move-wrap">
+                        <span class="cls-badge" id="coachBadge">★</span>
+                        <div>
+                          <div class="coach-title" id="coachTitle">1. e4</div>
+                          <div class="coach-sub" id="coachSub">En İyi · 100%</div>
+                        </div>
+                      </div>
+                      <div class="coach-right-tools">
+                        <button class="speak-btn" id="coachSpeakBtn" title="Bu hamlenin açıklamasını Türkçe sesli dinle">
+                          <svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polygon points="11 5 6 9 2 9 2 15 6 15 11 19 11 5"/><path d="M15.54 8.46a5 5 0 0 1 0 7.07"/></svg>
+                        </button>
+                        <div class="coach-eval-pill" id="coachEval">+0.30</div>
+                      </div>
+                    </div>
+                    <div class="tactic-tags hidden" id="coachTactics"></div>
+                    <p class="coach-comment" id="coachComment"></p>
+                    <div class="coach-best-row hidden" id="coachBestRow">
+                      <span>Motor önerisi:</span>
+                      <button class="best-move-chip" id="playBestMoveBtn" title="Önerilen hamleyi tahtada dene"></button>
+                    </div>
+                  </div>
+                </div>
+
+                <div class="pv-card">
+                  <div class="pv-head">
+                    <span id="pvTitle">Stockfish Devam Yolları</span>
+                    <span class="pv-depth" id="pvDepth"></span>
+                  </div>
+                  <div class="pv-list" id="pvList">
+                    <div class="pv-empty">Konum analizi burada görünür.</div>
+                  </div>
+                </div>
+
+                <div class="moves-card">
+                  <div class="moves-head">
+                    <div class="filter-pills" id="analysisFilterPills">
+                      <button class="filter-btn active" data-filter="all">Tümü</button>
+                      <button class="filter-btn" data-filter="errors">Hatalar</button>
+                      <button class="filter-btn" data-filter="critical">Kritik</button>
+                    </div>
+                    <button id="nextErrorBtn" class="btn-xs">Sonraki Hata →</button>
+                  </div>
+                  <div class="moves-table-wrap" id="movesTableWrap">
+                    <div class="moves-empty">Henüz maç yüklenmedi.</div>
+                  </div>
+                </div>
+              </div>
+            </div>
+
+            <!-- SUB-TAB: SUMMARY -->
+            <div class="tab-pane" id="tab-summary">
+              <div class="pane-scroll" id="summaryScroll">
+                <div class="summary-empty" id="summaryEmpty">
+                  Maç analizi tamamlandığında doğruluk puanları, hata dağılımı ve dönüm noktaları burada özetlenecektir.
+                </div>
+
+                <div class="summary-content hidden" id="summaryContent">
+                  <div class="card">
+                    <div class="card-head">
+                      <h3>Maç Doğruluğu (Accuracy)</h3>
+                      <span class="muted-tag" id="summaryElapsed"></span>
+                    </div>
+                    <div class="accuracy-rings">
+                      <div class="ring-box">
+                        <svg class="ring-svg" viewBox="0 0 100 100">
+                          <circle class="ring-bg" cx="50" cy="50" r="42" />
+                          <circle class="ring-fg white" id="ringWhite" cx="50" cy="50" r="42" stroke-dasharray="264" stroke-dashoffset="264" />
+                        </svg>
+                        <div class="ring-val" id="summaryAccWhite">0%</div>
+                        <div class="ring-name" id="summaryNameWhite">Beyaz</div>
+                        <div class="ring-acpl" id="summaryAcplWhite">ACPL: 0</div>
+                      </div>
+                      <div class="ring-box">
+                        <svg class="ring-svg" viewBox="0 0 100 100">
+                          <circle class="ring-bg" cx="50" cy="50" r="42" />
+                          <circle class="ring-fg black" id="ringBlack" cx="50" cy="50" r="42" stroke-dasharray="264" stroke-dashoffset="264" />
+                        </svg>
+                        <div class="ring-val" id="summaryAccBlack">0%</div>
+                        <div class="ring-name" id="summaryNameBlack">Siyah</div>
+                        <div class="ring-acpl" id="summaryAcplBlack">ACPL: 0</div>
+                      </div>
+                    </div>
+                  </div>
+
+                  <div class="card">
+                    <div class="card-head">
+                      <h3>Hamle Kalite Dağılımı</h3>
+                      <span class="muted-tag">Beyaz vs Siyah</span>
+                    </div>
+                    <div class="breakdown-table" id="breakdownTable"></div>
+                  </div>
+
+                  <div class="card">
+                    <div class="card-head">
+                      <h3>Maçın Dönüm Noktaları</h3>
+                      <span class="muted-tag">Tıklayıp incele</span>
+                    </div>
+                    <div class="moments-list" id="momentsList"></div>
+                  </div>
+
+                  <div class="card">
+                    <div class="card-head">
+                      <h3>Analizli PGN Dışa Aktar</h3>
+                    </div>
+                    <div class="cta-row">
+                      <button id="copyPgnBtn" class="btn-secondary">PGN Kopyala</button>
+                      <button id="downloadPgnBtn" class="btn-primary">PGN İndir</button>
+                    </div>
+                  </div>
+                </div>
+              </div>
+            </div>
+          </div>
+
+          <!-- VIEW 3: OPENINGS ACADEMY -->
+          <div class="view-pane" id="view-openings">
+            <div class="openings-catalog" id="openingsCatalog">
+              <div class="panel-header">
+                <div>
+                  <h2 class="panel-title">Açılış Akademisi</h2>
+                  <p class="panel-sub">20 temel açılış · Adım adım Türkçe anlatım ve pratik</p>
+                </div>
+              </div>
+              <div class="openings-toolbar">
+                <input id="openingSearch" type="text" placeholder="Açılış ara (İtalyan, Sicilya, Londra…)" />
+                <div class="cat-pills" id="openingCatPills">
+                  <button class="filter-btn active" data-cat="all">Tümü</button>
+                  <button class="filter-btn" data-cat="white_e4">Beyaz 1.e4</button>
+                  <button class="filter-btn" data-cat="black_e4">Siyah 1.e4</button>
+                  <button class="filter-btn" data-cat="white_d4">Beyaz 1.d4</button>
+                  <button class="filter-btn" data-cat="black_d4">Siyah 1.d4</button>
+                </div>
+              </div>
+              <div class="pane-scroll">
+                <div class="openings-list" id="openingsList"></div>
+              </div>
+            </div>
+
+            <div class="opening-lesson-view hidden" id="openingLessonView">
+              <div class="lesson-topbar">
+                <button id="lessonBackBtn" class="btn-xs ghost">← Tüm Açılışlar</button>
+                <div class="segmented compact">
+                  <button id="lessonModeStudy" class="seg-btn active">İncele</button>
+                  <button id="lessonModePractice" class="seg-btn">Pratik Yap</button>
+                </div>
+              </div>
+
+              <div class="pane-scroll">
+                <div class="card">
+                  <div class="card-head">
+                    <h3 id="lessonTitle">İtalyan Açılışı</h3>
+                    <span class="opening-chip" id="lessonEcoBadge">C50</span>
+                  </div>
+                  <p class="hint" id="lessonSummary"></p>
+
+                  <div class="practice-box hidden" id="practiceBox">
+                    <div class="practice-head">
+                      <span id="practiceStatus">Sıra sende — doğru hamleyi tahtada oyna!</span>
+                      <strong id="practiceCounter">0 / 0</strong>
+                    </div>
+                    <div class="progress-track">
+                      <div class="progress-fill" id="practiceProgress" style="width:0%"></div>
+                    </div>
+                    <div class="practice-actions">
+                      <button id="practiceHintBtn" class="btn-xs primary">İpucu Göster</button>
+                      <button id="practiceRestartBtn" class="btn-xs">Baştan Başla</button>
+                    </div>
+                  </div>
+
+                  <div class="lesson-steps-wrap" id="lessonStepsWrap"></div>
+
+                  <div class="cta-row">
+                    <button id="lessonPrevBtn" class="btn-secondary">Önceki</button>
+                    <button id="lessonNextBtn" class="btn-primary">Sonraki Hamle</button>
+                  </div>
+                </div>
+
+                <div class="card">
+                  <div class="card-head">
+                    <h3>Ana Fikirler ve Plan</h3>
+                  </div>
+                  <ul class="ideas-list" id="lessonIdeasList"></ul>
+                  <div class="trap-tip-box" id="lessonTrapTip"></div>
+                </div>
+
+                <div class="card">
+                  <button id="lessonAnalyzeSfBtn" class="btn-secondary full-width">
+                    Bu Açılışı Stockfish 19 ile Analiz Et
+                  </button>
+                </div>
+              </div>
+            </div>
+          </div>
+
+          <!-- VIEW 4: MATCH HISTORY -->
+          <div class="view-pane" id="view-history">
+            <div class="panel-header">
+              <div>
+                <h2 class="panel-title">Maç Geçmişi</h2>
+                <p class="panel-sub">Kaydedilen tüm Stockfish analizlerin</p>
+              </div>
+            </div>
+            <div class="history-toolbar">
+              <input id="historySearch" type="text" placeholder="Oyuncu veya açılış ara…" />
+              <button id="historyFavFilter" class="ctrl-btn text-btn" title="Sadece favorileri göster">Favoriler</button>
+            </div>
+            <div class="pane-scroll" id="historyListWrap">
+              <div class="summary-empty" id="historyEmpty">
+                Henüz kaydedilmiş maç analizi yok. Bir maçı Stockfish ile analiz ettiğinizde otomatik olarak buraya kaydedilir.
+              </div>
+              <div class="history-list" id="historyList"></div>
+            </div>
+          </div>
+        </aside>
+      </main>
+    </div>
+  </div>
+
+  <!-- Customize Studio Modal -->
+  <div class="modal-backdrop hidden" id="customizeModal">
+    <div class="modal-dialog modal-wide">
+      <div class="modal-head">
+        <h3>Görünüm ve Eğitmen Stüdyosu</h3>
+        <button class="modal-close-btn" id="customizeModalClose" title="Kapat">
+          <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></svg>
+        </button>
+      </div>
+      <div class="modal-body">
+        <div class="card">
+          <div class="card-head">
+            <h3>Hazır Kombinasyonlar</h3>
+            <span class="muted-tag">Tek tıkla uygula</span>
+          </div>
+          <div class="quick-combo-row">
+            <button class="combo-pill" data-combo-board="theme-marquetry" data-combo-piece="artisanal_metal">Mozaik &amp; Altın-Gümüş</button>
+            <button class="combo-pill" data-combo-board="theme-marquetry" data-combo-piece="carved_wood">Mozaik &amp; Oyma Ceviz</button>
+            <button class="combo-pill" data-combo-board="theme-vintage" data-combo-piece="vintage">Turkuaz &amp; Çizim</button>
+            <button class="combo-pill" data-combo-board="theme-royal-marble" data-combo-piece="artisanal_metal">Mermer &amp; Kraliyet</button>
+            <button class="combo-pill" data-combo-board="theme-green" data-combo-piece="classic">Klasik Turnuva</button>
+            <button class="combo-pill" data-combo-board="theme-neon" data-combo-piece="neon_crystal">Neon Siber</button>
+          </div>
+        </div>
+
+        <div class="card">
+          <div class="card-head">
+            <h3>Türkçe Eğitmen Seçimi</h3>
+            <span class="muted-tag">%100 Türkçe sesli &amp; yazılı</span>
+          </div>
+          <div class="coach-picker-grid" id="coachPickerGrid"></div>
+        </div>
+
+        <div class="card">
+          <div class="card-head">
+            <h3>Tahta Temaları</h3>
+            <span class="muted-tag">9 tema · Temel &amp; Şekilli</span>
+          </div>
+          <div class="board-picker-grid" id="boardPickerGrid"></div>
+        </div>
+
+        <div class="card">
+          <div class="card-head">
+            <h3>Taş Setleri</h3>
+            <span class="muted-tag">6 set · Temel &amp; Şekilli</span>
+          </div>
+          <div class="piece-picker-grid" id="piecePickerGrid"></div>
+        </div>
+
+        <div class="card">
+          <div class="card-head">
+            <h3>Tahta ve Animasyon Tercihleri</h3>
+          </div>
+          <div class="prefs-grid">
+            <div class="field-item">
+              <span>Hamle Animasyon Hızı</span>
+              <div class="segmented full" id="animSpeedGroup">
+                <button class="seg-btn" data-speed="0">Kapalı</button>
+                <button class="seg-btn" data-speed="120">Hızlı</button>
+                <button class="seg-btn active" data-speed="220">Normal</button>
+                <button class="seg-btn" data-speed="360">Akıcı</button>
+              </div>
+            </div>
+            <div class="toggle-checks">
+              <label class="chk-item">
+                <input type="checkbox" id="prefCoords" checked />
+                <span>Tahta koordinatlarını (a–h / 1–8) göster</span>
+              </label>
+              <label class="chk-item">
+                <input type="checkbox" id="prefLegalHints" checked />
+                <span>Geçerli hamle noktalarını göster</span>
+              </label>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Voice & Custom Audio Studio Modal -->
+  <div class="modal-backdrop hidden" id="voiceModal">
+    <div class="modal-dialog">
+      <div class="modal-head">
+        <h3>Ses Stüdyosu</h3>
+        <button class="modal-close-btn" id="voiceModalClose" title="Kapat">
+          <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></svg>
+        </button>
+      </div>
+      <div class="modal-body">
+        <div class="card">
+          <div class="card-head">
+            <h3>Türkçe Koç Sesi</h3>
+            <span class="muted-tag" id="ttsEngineBadge">Sinirsel Ses Hazır</span>
+          </div>
+
+          <div class="voice-grid">
+            <label class="field-item">
+              <span>Ses Motoru</span>
+              <select id="voiceSelect">
+                <option value="tr-TR-AhmetNeural">Ahmet — Doğal Türkçe Erkek</option>
+                <option value="tr-TR-EmelNeural">Emel — Doğal Türkçe Kadın</option>
+                <option value="custom_profile" id="optCustomVoice" hidden>Özel Ses Profilim</option>
+                <option value="browser">Tarayıcı Sesi (Çevrimdışı)</option>
+              </select>
+            </label>
+
+            <div class="field-item">
+              <span>Anlatım Tarzı</span>
+              <div class="segmented full">
+                <button id="styleEnergetic" class="seg-btn active" data-vstyle="energetic">Enerjik</button>
+                <button id="styleClassic" class="seg-btn" data-vstyle="classic">Klasik</button>
+              </div>
+            </div>
+          </div>
+
+          <div class="sliders-row">
+            <label class="slider-item">
+              <span>Konuşma Hızı: <strong id="voiceRateVal">+8%</strong></span>
+              <input id="voiceRateSlider" type="range" min="-20" max="30" step="2" value="8" />
+            </label>
+            <label class="slider-item">
+              <span>Ses Tonu (Pitch): <strong id="voicePitchVal">0 Hz</strong></span>
+              <input id="voicePitchSlider" type="range" min="-15" max="15" step="1" value="0" />
+            </label>
+          </div>
+
+          <div class="cta-row">
+            <button id="testVoiceBtn" class="btn-primary">Koç Sesini Test Et</button>
+          </div>
+        </div>
+
+        <div class="card">
+          <div class="card-head">
+            <h3>Ses Örneği Yükle (Ton &amp; Profil)</h3>
+            <span class="muted-tag" id="voiceProfileBadge">Yüklü değil</span>
+          </div>
+          <p class="hint">
+            Kendi ses kaydını (<code>.mp3</code> / <code>.wav</code>) yüklediğinde sesinin temel frekansı (Hz) otomatik ölçülür ve Türkçe sinirsel ses motoru o tona kalibre edilir.
+          </p>
+          <label class="chk-item">
+            <input type="checkbox" id="voiceConsentChk" />
+            <span>Yüklediğim ses kaydının bana ait olduğunu veya kullanım iznim olduğunu onaylıyorum.</span>
+          </label>
+          <div class="import-row">
+            <input id="voiceProfileName" type="text" placeholder="Profil adı (ör. Benim Sesim)" value="Özel Sesim" />
+            <label class="upload-label" id="voiceSampleUploadWrap">
+              Ses Yükle
+              <input type="file" id="voiceSampleInput" accept=".mp3,.wav,.ogg,.webm,.m4a,audio/*" />
+            </label>
+          </div>
+          <div class="voice-profile-info hidden" id="voiceProfileInfo">
+            <span id="voiceProfileSummary"></span>
+            <div class="slot-actions">
+              <button class="btn-xs" id="playRefSampleBtn">Örnek</button>
+              <button class="btn-xs primary" id="useCustomProfileBtn">Seç</button>
+              <button class="btn-xs danger" id="deleteVoiceProfileBtn">Sil</button>
+            </div>
+          </div>
+          <details class="fen-details">
+            <summary>Gelişmiş: Yerel Ses Klonlama Sunucusu (XTTS-v2)</summary>
+            <p class="hint" style="margin-bottom:6px">
+              Bilgisayarında yerel bir XTTS-v2 API sunucusu çalıştırıyorsan (ör. <code>http://127.0.0.1:8020/tts_to_audio/</code>) adresini buraya gir.
+            </p>
+            <div class="import-row">
+              <input id="xttsBridgeUrl" type="text" placeholder="http://127.0.0.1:8020/tts_to_audio/" />
+              <button id="saveXttsBridgeBtn" class="btn-secondary">Kaydet</button>
+            </div>
+          </details>
+        </div>
+
+        <div class="card">
+          <div class="card-head">
+            <h3>Özel Tepki Klipleri</h3>
+            <span class="muted-tag">MP3 / WAV / OGG</span>
+          </div>
+          <p class="hint">
+            Kendi tepki seslerinizi belirli hamle olaylarına atayabilirsiniz.
+          </p>
+          <div class="custom-slots-list" id="customSlotsList"></div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <div class="toast hidden" id="toast"></div>
+
+  <script src="/pieces.js"></script>
+  <script src="/coaches.js?v=sabo2"></script>
+  <script src="/opponents.js"></script>
+  <script src="/app.js?v=sabo2"></script>
+</body>
+</html>

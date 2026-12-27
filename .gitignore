@@ -1,0 +1,29 @@
+# Python virtual environments & caches
+.venv/
+.venv_xtts/
+__pycache__/
+*.py[cod]
+*$py.class
+
+# Personal match database & local audio/voice data
+history.db
+history.db-journal
+custom_sounds/reference_voice.*
+custom_sounds/sabo_dataset/
+custom_sounds/sabo_xtts_latents.pt
+custom_sounds/voice_profile.json
+custom_sounds/manifest.json
+custom_sounds/*.wav
+custom_sounds/*.mp3
+custom_sounds/*.ogg
+custom_sounds/*.webm
+custom_sounds/*.m4a
+
+# Large local engine binaries (installed automatically via Dockerfile on Linux or placed in engine/ on Windows)
+engine/*.exe
+engine/stockfish*
+
+# OS / Editor artifacts
+.DS_Store
+Thumbs.db
+*.log
