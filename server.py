@@ -24,6 +24,7 @@ from importers import fetch_chesscom_games, fetch_lichess_games
 from opening_lessons import explore_opening_fen, get_opening_lesson, list_opening_lessons
 from parser import legal_moves_map, parse_game_input, san_to_turkish
 from puzzles import PuzzleManager
+from pvp_rooms import PvPRoomManager, detect_lan_ip, validate_local_pvp_move
 from storage import MatchHistoryStore
 from voice import ALLOWED_VOICES, CustomSoundManager, CustomVoiceProfileManager, LocalXTTSManager, NeuralTTSService
 from vs_engine import VSMatchEngine, build_live_coach_feedback, get_opponent, list_opponents
@@ -40,6 +41,8 @@ voice_profile = CustomVoiceProfileManager()
 xtts_manager = LocalXTTSManager()
 vs_engine = VSMatchEngine(ENGINE_PATH)
 puzzle_manager = PuzzleManager()
+pvp_rooms = PvPRoomManager()
+server_net_info: Dict[str, Any] = {"host": "127.0.0.1", "port": 8765, "lan_ip": detect_lan_ip()}
 
 
 class LifecycleWatchdog:
@@ -198,10 +201,17 @@ class AnalyzerRequestHandler(BaseHTTPRequestHandler):
             mime = "text/css; charset=utf-8"
         elif target.suffix == ".html":
             mime = "text/html; charset=utf-8"
+        elif target.suffix == ".mp3":
+            mime = "audio/mpeg"
+        elif target.suffix == ".ogg":
+            mime = "audio/ogg"
+        elif target.suffix == ".wav":
+            mime = "audio/wav"
         elif not mime:
             mime = "application/octet-stream"
 
-        self._send_bytes(target.read_bytes(), mime, cache_control="no-store")
+        cache_hdr = "public, max-age=86400" if rel.startswith("sounds/") else "no-store"
+        self._send_bytes(target.read_bytes(), mime, cache_control=cache_hdr)
 
     def do_GET(self) -> None:
         parsed_url = urlparse(self.path)
@@ -320,6 +330,17 @@ class AnalyzerRequestHandler(BaseHTTPRequestHandler):
             self._send_json({"ok": True, "matches": items})
             return
 
+        if path.startswith("/api/pvp/room/"):
+            code = path[len("/api/pvp/room/"):].strip("/")
+            qs = parse_qs(parsed_url.query)
+            token = (qs.get("token") or [""])[0]
+            try:
+                room = pvp_rooms.get_room(code, token=token)
+                self._send_json({"ok": True, "room": room, "net": server_net_info})
+            except ValueError as exc:
+                self._send_json({"ok": False, "error": str(exc)}, status=HTTPStatus.NOT_FOUND)
+            return
+
         if path.startswith("/api/history/"):
             rest = path[len("/api/history/"):].strip("/")
             if rest.isdigit():
@@ -434,6 +455,76 @@ class AnalyzerRequestHandler(BaseHTTPRequestHandler):
                 self._send_json({"ok": False, "error": str(exc)}, status=HTTPStatus.BAD_REQUEST)
             return
 
+        if path == "/api/pvp/local-move":
+            try:
+                data = self._read_json_body()
+                res = validate_local_pvp_move(str(data.get("fen") or chess.STARTING_FEN), str(data.get("uci") or ""))
+                self._send_json({"ok": True, **res})
+            except ValueError as exc:
+                self._send_json({"ok": False, "error": str(exc)}, status=HTTPStatus.BAD_REQUEST)
+            except Exception as exc:
+                self._send_json({"ok": False, "error": f"Hamle hatası: {exc}"}, status=HTTPStatus.INTERNAL_SERVER_ERROR)
+            return
+
+        if path == "/api/pvp/create":
+            try:
+                data = self._read_json_body()
+                token, room = pvp_rooms.create_room(
+                    host_name=str(data.get("host_name") or "Oyuncu 1"),
+                    color_pref=str(data.get("color_pref") or "white"),
+                    time_control=str(data.get("time_control") or "none"),
+                )
+                self._send_json({"ok": True, "token": token, "room": room, "net": server_net_info})
+            except ValueError as exc:
+                self._send_json({"ok": False, "error": str(exc)}, status=HTTPStatus.BAD_REQUEST)
+            except Exception as exc:
+                self._send_json({"ok": False, "error": f"Oda oluşturulamadı: {exc}"}, status=HTTPStatus.INTERNAL_SERVER_ERROR)
+            return
+
+        if path == "/api/pvp/join":
+            try:
+                data = self._read_json_body()
+                token, room = pvp_rooms.join_room(
+                    code_raw=str(data.get("code") or ""),
+                    guest_name=str(data.get("guest_name") or "Oyuncu 2"),
+                )
+                self._send_json({"ok": True, "token": token, "room": room, "net": server_net_info})
+            except ValueError as exc:
+                self._send_json({"ok": False, "error": str(exc)}, status=HTTPStatus.BAD_REQUEST)
+            except Exception as exc:
+                self._send_json({"ok": False, "error": f"Odaya katılınamadı: {exc}"}, status=HTTPStatus.INTERNAL_SERVER_ERROR)
+            return
+
+        if path == "/api/pvp/move":
+            try:
+                data = self._read_json_body()
+                room = pvp_rooms.make_move(
+                    code_raw=str(data.get("code") or ""),
+                    token=str(data.get("token") or ""),
+                    uci=str(data.get("uci") or ""),
+                )
+                self._send_json({"ok": True, "room": room})
+            except ValueError as exc:
+                self._send_json({"ok": False, "error": str(exc)}, status=HTTPStatus.BAD_REQUEST)
+            except Exception as exc:
+                self._send_json({"ok": False, "error": f"Hamle gönderilemedi: {exc}"}, status=HTTPStatus.INTERNAL_SERVER_ERROR)
+            return
+
+        if path == "/api/pvp/action":
+            try:
+                data = self._read_json_body()
+                res = pvp_rooms.perform_action(
+                    code_raw=str(data.get("code") or ""),
+                    token=str(data.get("token") or ""),
+                    action=str(data.get("action") or ""),
+                )
+                self._send_json({"ok": True, "room": res})
+            except ValueError as exc:
+                self._send_json({"ok": False, "error": str(exc)}, status=HTTPStatus.BAD_REQUEST)
+            except Exception as exc:
+                self._send_json({"ok": False, "error": f"İşlem başarısız: {exc}"}, status=HTTPStatus.INTERNAL_SERVER_ERROR)
+            return
+
         if path == "/api/vs/player-move":
             try:
                 data = self._read_json_body()
@@ -446,10 +537,10 @@ class AnalyzerRequestHandler(BaseHTTPRequestHandler):
                 if mv not in board_before.legal_moves:
                     raise ValueError(f"Kurallara aykırı hamle: {uci}")
 
-                eval_before = quick_engine.analyze_fen(board_before.fen(), depth=12, time_limit=0.35, multipv=2)
+                eval_before = quick_engine.analyze_fen(board_before.fen(), depth=11, time_limit=0.18, multipv=2)
                 board_after = board_before.copy()
                 board_after.push(mv)
-                eval_after = quick_engine.analyze_fen(board_after.fen(), depth=12, time_limit=0.35, multipv=2)
+                eval_after = quick_engine.analyze_fen(board_after.fen(), depth=11, time_limit=0.16, multipv=1)
 
                 opp = get_opponent(opp_id)
                 feedback = build_live_coach_feedback(board_before, mv, eval_before, eval_after, opp)
@@ -483,7 +574,7 @@ class AnalyzerRequestHandler(BaseHTTPRequestHandler):
                 opp_id = str(data.get("opponent_id") or "bot_800")
                 res = vs_engine.pick_move(fen, opp_id)
                 if not res.get("game_over"):
-                    ev = quick_engine.analyze_fen(res["fen"], depth=10, time_limit=0.25, multipv=1)
+                    ev = quick_engine.analyze_fen(res["fen"], depth=11, time_limit=0.18, multipv=2)
                     res["eval_after"] = ev
                 self._send_json({"ok": True, **res})
             except Exception as exc:
@@ -603,6 +694,90 @@ class AnalyzerRequestHandler(BaseHTTPRequestHandler):
                 self._send_json({"ok": False, "error": str(exc)}, status=HTTPStatus.BAD_REQUEST)
             return
 
+        if path == "/api/tts-stream":
+            try:
+                data = self._read_json_body()
+                voice_choice = data.get("voice", "tr-TR-AhmetNeural")
+                text_in = data.get("text", "")
+                rate_in = int(data.get("rate", 6))
+                pitch_in = int(data.get("pitch", 0))
+                cancel_stale = bool(data.get("cancel_stale", True))
+
+                # 1. Ultra-low-latency GPU XTTS-v2 live PCM stream (~370ms TTFB)
+                if voice_choice == "custom_profile":
+                    prof = voice_profile.get_profile()
+                    xtts_url = (prof.get("xtts_url") or "").strip()
+                    is_local_xtts = xtts_url.startswith("http://127.0.0.1:8020") or xtts_url.startswith("http://localhost:8020")
+                    if is_local_xtts and not xtts_manager.is_ready_fast():
+                        # Start XTTS asynchronously if not yet started, fall back instantly to Edge TTS
+                        threading.Thread(target=xtts_manager.ensure_started, daemon=True).start()
+                    else:
+                        pcm_gen = voice_profile.stream_local_xtts_pcm(
+                            text_in,
+                            rate_pct=rate_in,
+                            cancel_stale=cancel_stale,
+                        )
+                        if pcm_gen is not None:
+                            self.send_response(HTTPStatus.OK)
+                            self.send_header("Content-Type", "audio/pcm")
+                            self.send_header("Transfer-Encoding", "chunked")
+                            self.send_header("Cache-Control", "no-store")
+                            self.send_header("X-Audio-Format", "pcm16le")
+                            self.send_header("X-Sample-Rate", "24000")
+                            self.send_header("X-TTS-Engine", "xtts-v2-stream")
+                            self.end_headers()
+                            try:
+                                for chunk in pcm_gen:
+                                    if chunk:
+                                        self.wfile.write(f"{len(chunk):x}\r\n".encode("ascii") + chunk + b"\r\n")
+                                        self.wfile.flush()
+                                self.wfile.write(b"0\r\n\r\n")
+                                self.wfile.flush()
+                            except (BrokenPipeError, ConnectionResetError, ConnectionAbortedError):
+                                pass
+                            finally:
+                                pcm_gen.close()
+                            return
+                    voice_choice = prof.get("mapped_voice", "tr-TR-AhmetNeural")
+                    pitch_in = int(prof.get("mapped_pitch", pitch_in))
+                    rate_in = int(prof.get("mapped_rate", rate_in))
+
+                # 2. Live streamed Edge Neural TTS (chunked MP3)
+                mp3_gen = tts_service.stream_mp3(
+                    text=text_in,
+                    voice=voice_choice,
+                    rate_pct=rate_in,
+                    pitch_hz=pitch_in,
+                )
+                first_mp3 = next(mp3_gen, None)
+                if not first_mp3:
+                    raise RuntimeError("TTS motoru ses üretemedi.")
+                self.send_response(HTTPStatus.OK)
+                self.send_header("Content-Type", "audio/mpeg")
+                self.send_header("Transfer-Encoding", "chunked")
+                self.send_header("Cache-Control", "no-store")
+                self.send_header("X-Audio-Format", "mp3")
+                self.send_header("X-TTS-Engine", "edge-tts-stream")
+                self.end_headers()
+                try:
+                    self.wfile.write(f"{len(first_mp3):x}\r\n".encode("ascii") + first_mp3 + b"\r\n")
+                    self.wfile.flush()
+                    for chunk in mp3_gen:
+                        if chunk:
+                            self.wfile.write(f"{len(chunk):x}\r\n".encode("ascii") + chunk + b"\r\n")
+                            self.wfile.flush()
+                    self.wfile.write(b"0\r\n\r\n")
+                    self.wfile.flush()
+                except (BrokenPipeError, ConnectionResetError, ConnectionAbortedError):
+                    pass
+                finally:
+                    mp3_gen.close()
+            except ValueError as exc:
+                self._send_json({"ok": False, "error": str(exc)}, status=HTTPStatus.BAD_REQUEST)
+            except Exception as exc:
+                self._send_json({"ok": False, "error": f"Ses akış hatası: {exc}"}, status=HTTPStatus.INTERNAL_SERVER_ERROR)
+            return
+
         if path == "/api/tts":
             try:
                 data = self._read_json_body()
@@ -614,22 +789,24 @@ class AnalyzerRequestHandler(BaseHTTPRequestHandler):
                 if voice_choice == "custom_profile":
                     prof = voice_profile.get_profile()
                     xtts_url = (prof.get("xtts_url") or "").strip()
-                    if xtts_url.startswith("http://127.0.0.1:8020") or xtts_url.startswith("http://localhost:8020"):
-                        xtts_manager.ensure_started()
-                    try:
-                        cloned = voice_profile.try_local_xtts(text_in, rate_pct=rate_in)
-                        if cloned:
-                            audio_bytes, mime = cloned
-                            self.send_response(HTTPStatus.OK)
-                            self.send_header("Content-Type", mime)
-                            self.send_header("Content-Length", str(len(audio_bytes)))
-                            self.send_header("Cache-Control", "no-store")
-                            self.send_header("X-TTS-Engine", "xtts-v2")
-                            self.end_headers()
-                            self.wfile.write(audio_bytes)
-                            return
-                    except Exception:
-                        pass
+                    is_local_xtts = xtts_url.startswith("http://127.0.0.1:8020") or xtts_url.startswith("http://localhost:8020")
+                    if is_local_xtts and not xtts_manager.is_ready_fast():
+                        threading.Thread(target=xtts_manager.ensure_started, daemon=True).start()
+                    else:
+                        try:
+                            cloned = voice_profile.try_local_xtts(text_in, rate_pct=rate_in)
+                            if cloned:
+                                audio_bytes, mime = cloned
+                                self.send_response(HTTPStatus.OK)
+                                self.send_header("Content-Type", mime)
+                                self.send_header("Content-Length", str(len(audio_bytes)))
+                                self.send_header("Cache-Control", "no-store")
+                                self.send_header("X-TTS-Engine", "xtts-v2")
+                                self.end_headers()
+                                self.wfile.write(audio_bytes)
+                                return
+                        except Exception:
+                            pass
                     voice_choice = prof.get("mapped_voice", "tr-TR-AhmetNeural")
                     pitch_in = int(prof.get("mapped_pitch", pitch_in))
                     rate_in = int(prof.get("mapped_rate", rate_in))
@@ -671,6 +848,17 @@ class AnalyzerRequestHandler(BaseHTTPRequestHandler):
                     self._send_json({"ok": False, "error": f"Yükleme hatası: {exc}"}, status=HTTPStatus.INTERNAL_SERVER_ERROR)
                 return
 
+        if path.startswith("/api/pvp/room/"):
+            code = path[len("/api/pvp/room/"):].strip("/")
+            qs = parse_qs(parsed_url.query)
+            token = (qs.get("token") or [""])[0]
+            try:
+                room = pvp_rooms.get_room(code, token=token)
+                self._send_json({"ok": True, "room": room, "net": server_net_info})
+            except ValueError as exc:
+                self._send_json({"ok": False, "error": str(exc)}, status=HTTPStatus.NOT_FOUND)
+            return
+
         if path.startswith("/api/history/"):
             parts = path[len("/api/history/"):].strip("/").split("/")
             if len(parts) == 2 and parts[0].isdigit():
@@ -695,11 +883,11 @@ class AnalyzerRequestHandler(BaseHTTPRequestHandler):
                 custom_fen = data.get("fen")
                 source = str(data.get("source") or "manual")[:20]
                 auto_save = bool(data.get("save_history", True))
-                depth = int(data.get("depth", 16))
-                time_per_move = float(data.get("time_per_move", 1.5))
-                threads = int(data.get("threads", 4))
-                hash_mb = int(data.get("hash_mb", 128))
-                multipv = int(data.get("multipv", 3))
+                depth = int(data.get("depth", 14))
+                time_per_move = float(data.get("time_per_move", 0.28))
+                threads = int(data.get("threads", 8))
+                hash_mb = int(data.get("hash_mb", 256))
+                multipv = int(data.get("multipv", 2))
                 job_id = str(data.get("job_id") or uuid.uuid4().hex[:12])
 
                 parse_game_input(raw_moves, custom_fen=custom_fen)
@@ -770,7 +958,7 @@ class AnalyzerRequestHandler(BaseHTTPRequestHandler):
                 game_controller.cancel_job(job_id)
             return
 
-        self.send_error(HTTPStatus.NOT_FOUND, "Bilinmeyen API uç noktası")
+        self._send_json({"ok": False, "error": "Bilinmeyen API uç noktası"}, status=HTTPStatus.NOT_FOUND)
 
     def do_DELETE(self) -> None:
         parsed_url = urlparse(self.path)
@@ -781,7 +969,7 @@ class AnalyzerRequestHandler(BaseHTTPRequestHandler):
                 deleted = history_store.delete_match(int(rest))
                 self._send_json({"ok": deleted})
                 return
-        self.send_error(HTTPStatus.NOT_FOUND, "Bilinmeyen API uç noktası")
+        self._send_json({"ok": False, "error": "Bilinmeyen API uç noktası"}, status=HTTPStatus.NOT_FOUND)
 
 
 def main() -> None:
@@ -794,6 +982,9 @@ def main() -> None:
 
     global lifecycle
     lifecycle = LifecycleWatchdog(enabled=args.auto_shutdown)
+    server_net_info["host"] = args.host
+    server_net_info["port"] = args.port
+    server_net_info["lan_ip"] = detect_lan_ip()
 
     server = ThreadingHTTPServer((args.host, args.port), AnalyzerRequestHandler)
     server.daemon_threads = True

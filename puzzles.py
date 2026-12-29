@@ -11,6 +11,12 @@ import chess
 
 from parser import legal_moves_map, san_to_turkish
 from tactics import PIECE_TR_NAME, PIECE_VALUES
+from coach_commentary import (
+    build_rich_puzzle_intro,
+    build_rich_puzzle_solved,
+    build_rich_puzzle_step,
+    build_rich_puzzle_wrong,
+)
 
 BASE_DIR = Path(__file__).resolve().parent
 PUZZLES_PATH = BASE_DIR / "puzzles_data.json"
@@ -177,11 +183,7 @@ class PuzzleManager:
             sol_steps[-1]["is_checkmate"] = sim.is_checkmate()
             sol_steps[-1]["fen_after"] = sim.fen()
 
-        step_word = "tek hamlede" if player_steps == 1 else f"{player_steps} hamlede"
-        coach_intro = (
-            f"Rakip {setup_tr_san} oynadı! Şimdi sıra {side_tr} taşlarda ({p['rating']} Elo) — "
-            f"{step_word} en güçlü taktik devamı birlikte bulalım!"
-        )
+        coach_intro = build_rich_puzzle_intro(setup_tr_san, side_tr, p["rating"], player_steps)
 
         return {
             "id": p["id"],
@@ -303,10 +305,7 @@ class PuzzleManager:
             # Solved if final step OR immediate checkmate
             if step_index + 1 >= len(moves) or board.is_checkmate():
                 themes_lbl = " · ".join(self._themes_tr_labels(p.get("themes", []), limit=2))
-                if board.is_checkmate():
-                    fb = f"Şah mat! {user_tr} ile bulmacayı kusursuz bitirdin! ({themes_lbl})"
-                else:
-                    fb = f"Harika çözdün! {user_tr} hamlesiyle ({themes_lbl}) taktiğini tam isabetle tamamladın!"
+                fb = build_rich_puzzle_solved(user_tr, themes_lbl, is_mate=board.is_checkmate())
                 return {
                     "correct": True,
                     "solved": True,
@@ -343,8 +342,7 @@ class PuzzleManager:
             board.push(opp_mv)
 
             remaining = total_player_steps - player_step_num
-            rem_msg = "şimdi son bitirici hamleyi bul!" if remaining == 1 else f"devamında {remaining} hamle daha var!"
-            fb = f"Doğru hamle ({user_tr})! Rakip {opp_tr} ile yanıt verdi — {rem_msg}"
+            fb = build_rich_puzzle_step(user_tr, opp_tr, remaining)
 
             return {
                 "correct": True,
@@ -399,10 +397,7 @@ class PuzzleManager:
         if user_mv.from_square == exp_mv.from_square:
             moved = board.piece_at(user_mv.from_square)
             p_name = PIECE_TR_NAME.get(moved.piece_type, "Taş") if moved else "Taş"
-            return (
-                f"Çok yaklaştın! {p_name} taşını oynaman doğru fikir ama {user_tr} hedef kare değil. "
-                f"Aynı taşla daha keskin bir kareye bak!"
-            )
+            return build_rich_puzzle_wrong("right_piece", p_name=p_name, user_tr=user_tr)
 
         # 2. Check if user's move hangs the moved piece immediately
         moved = board.piece_at(user_mv.from_square)
@@ -410,32 +405,19 @@ class PuzzleManager:
         after.push(user_mv)
         opp_color = after.turn
         if moved and moved.piece_type != chess.PAWN and after.is_attacked_by(opp_color, user_mv.to_square):
-            # Check if undefended or attacked by lower piece
             defended = after.is_attacked_by(not opp_color, user_mv.to_square)
             if not defended:
-                p_name = PIECE_TR_NAME.get(moved.piece_type, "Taş").lower()
-                return (
-                    f"Dikkat! {user_tr} sonrası {chess.square_name(user_mv.to_square)} karesindeki {p_name} "
-                    f"savunmasız kalıyor. Tekrar dene, istersen Koçtan İpucu iste!"
+                p_lower = PIECE_TR_NAME.get(moved.piece_type, "Taş").lower()
+                return build_rich_puzzle_wrong(
+                    "hang", user_tr=user_tr, sq=chess.square_name(user_mv.to_square), p_lower=p_lower
                 )
 
-        # 3. Check if the winning move is a forcing check/checkmate
-        exp_gives_check = board.gives_check(exp_mv)
-        exp_is_cap = board.is_capture(exp_mv)
-        if exp_gives_check and not board.gives_check(user_mv):
-            return (
-                f"{user_tr} rakibe nefes alma şansı veriyor. Burada rakip şahı doğrudan baskı altına alan "
-                f"zorlayıcı bir şah hamlesi var — onu ara!"
-            )
-        if exp_is_cap and not board.is_capture(user_mv):
-            return (
-                f"{user_tr} en güçlü devam değil; tahtada taktik bir alış fırsatı var. "
-                f"Savunmasız veya açmazdaki taşlara dikkatli bak!"
-            )
-        return (
-            f"{user_tr} bu konumda en keskin hamle değil. Tahtaya bir adım geri çekilip "
-            f"şahlar, alışlar ve tehditleri sırayla inceleyelim!"
-        )
+        # 3. Check if the winning move is a forcing check/checkmate or tactical capture
+        if board.gives_check(exp_mv) and not board.gives_check(user_mv):
+            return build_rich_puzzle_wrong("missed_check", user_tr=user_tr)
+        if board.is_capture(exp_mv) and not board.is_capture(user_mv):
+            return build_rich_puzzle_wrong("missed_cap", user_tr=user_tr)
+        return build_rich_puzzle_wrong("generic", user_tr=user_tr)
 
     def get_hint(self, puzzle_id: str, step_index: int, level: int = 1) -> Dict[str, Any]:
         p = self._by_id.get(puzzle_id)

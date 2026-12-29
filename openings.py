@@ -2,8 +2,13 @@
 
 from __future__ import annotations
 
+import json
+from pathlib import Path
 from typing import Dict, List, Optional, Tuple
 import chess
+
+DATA_DIR = Path(__file__).resolve().parent / "data"
+ECO_INDEX_JSON = DATA_DIR / "eco_book_index.json"
 
 # (ECO, Turkish Name, English Name, SAN move sequence)
 OPENING_LINES: List[Tuple[str, str, str, str]] = [
@@ -164,6 +169,18 @@ def _ensure_index() -> Dict[str, Tuple[str, str, str]]:
         return _BOOK_INDEX
 
     index: Dict[str, Tuple[str, str, str]] = {}
+
+    # 1. Fast-load precompiled 7,982-position CC0 Lichess ECO + Turkish book (~12ms)
+    if ECO_INDEX_JSON.is_file():
+        try:
+            raw = json.loads(ECO_INDEX_JSON.read_text(encoding="utf-8"))
+            for key, vals in raw.items():
+                if isinstance(vals, list) and len(vals) >= 3:
+                    index[key] = (str(vals[0]), str(vals[1]), str(vals[2]))
+        except Exception:
+            pass
+
+    # 2. Always overlay curated Turkish lines (and act as fallback if JSON is absent)
     for eco, tr_name, en_name, line in OPENING_LINES:
         board = chess.Board()
         valid = True
@@ -173,6 +190,9 @@ def _ensure_index() -> Dict[str, Tuple[str, str, str]]:
             except ValueError:
                 valid = False
                 break
+            k = _fen_key(board)
+            if k not in index:
+                index[k] = (eco, tr_name, en_name)
         if valid:
             index[_fen_key(board)] = (eco, tr_name, en_name)
 
@@ -194,15 +214,16 @@ def detect_game_opening(fens_after_moves: List[str]) -> Tuple[Optional[Dict[str,
     """
     Given the list of FENs after each ply (1-indexed moves),
     returns (deepest_opening_dict, last_book_ply_index_1based).
+    Allows early opening transpositions while ignoring accidental late-game transpositions.
     """
     idx = _ensure_index()
     last_opening: Optional[Dict[str, str]] = None
     last_book_ply = 0
 
-    for i, fen in enumerate(fens_after_moves):
+    for i, fen in enumerate(fens_after_moves[:28]):
         key = " ".join(fen.split(" ")[:4])
         hit = idx.get(key)
-        if hit:
+        if hit and (i < 10 or (i + 1) <= last_book_ply + 4):
             eco, tr_name, en_name = hit
             last_opening = {"eco": eco, "name": tr_name, "english": en_name}
             last_book_ply = i + 1

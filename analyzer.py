@@ -17,6 +17,7 @@ import chess.engine
 
 from parser import parse_game_input, san_to_turkish, legal_moves_map
 from tactics import analyze_move_tactics
+from coach_commentary import AntiRepetitionMemory, build_rich_move_comment
 
 BASE_DIR = Path(__file__).resolve().parent
 
@@ -47,13 +48,14 @@ PIECE_VALUES = {
 
 CLASSIFICATIONS: Dict[str, Dict[str, str]] = {
     "brilliant": {"key": "brilliant", "label": "Parlak", "symbol": "!!", "color": "#22d3ee", "nag": "$3"},
-    "great": {"key": "great", "label": "Harika", "symbol": "!", "color": "#38bdf8", "nag": "$1"},
-    "best": {"key": "best", "label": "En İyi", "symbol": "★", "color": "#22c55e", "nag": ""},
+    "great": {"key": "great", "label": "Çok iyi", "symbol": "!", "color": "#38bdf8", "nag": "$1"},
+    "best": {"key": "best", "label": "En iyi", "symbol": "★", "color": "#22c55e", "nag": ""},
     "book": {"key": "book", "label": "Kitap", "symbol": "📖", "color": "#c084fc", "nag": ""},
     "excellent": {"key": "excellent", "label": "Mükemmel", "symbol": "✓", "color": "#4ade80", "nag": ""},
     "good": {"key": "good", "label": "İyi", "symbol": "•", "color": "#86efac", "nag": ""},
     "inaccuracy": {"key": "inaccuracy", "label": "Kusur", "symbol": "?!", "color": "#facc15", "nag": "$6"},
     "mistake": {"key": "mistake", "label": "Hata", "symbol": "?", "color": "#fb923c", "nag": "$2"},
+    "miss": {"key": "miss", "label": "Kaçırılan hamle", "symbol": "✕", "color": "#f43f5e", "nag": "$2"},
     "blunder": {"key": "blunder", "label": "Büyük Hata", "symbol": "??", "color": "#ef4444", "nag": "$4"},
 }
 
@@ -65,10 +67,10 @@ def cp_to_win_pct(cp: float) -> float:
 
 
 def move_accuracy_from_win_loss(win_loss: float) -> float:
-    """Lichess per-move accuracy formula (0..100)."""
+    """Calibrated Win%-loss per-move accuracy curve (0..100), aligned closely with CAPS2."""
     if win_loss <= 0.0:
         return 100.0
-    acc = 103.1668 * math.exp(-0.04354 * win_loss) - 3.1669
+    acc = 103.1668 * math.exp(-0.0465 * win_loss) - 3.1669
     return max(0.0, min(100.0, acc))
 
 
@@ -91,8 +93,8 @@ def aggregate_accuracy(accuracies: List[float], win_pcts: List[float]) -> float:
         weights.append(max(0.5, min(12.0, std_w)))
 
     weighted_mean = sum(a * w for a, w in zip(accuracies, weights)) / sum(weights)
-    # Harmonic-ish mean with floor to avoid zero-division
-    harmonic = len(accuracies) / sum(1.0 / max(10.0, a) for a in accuracies)
+    # Harmonic mean with realistic floor (6.0) so severe blunders properly lower overall accuracy
+    harmonic = len(accuracies) / sum(1.0 / max(6.0, a) for a in accuracies)
     blended = (weighted_mean + harmonic) / 2.0
     return round(max(0.0, min(100.0, blended)), 1)
 
@@ -200,9 +202,10 @@ def _format_pv(board: chess.Board, pv_moves: List[chess.Move], max_plies: int = 
 def analyze_board_with_engine(
     engine: chess.engine.SimpleEngine,
     board: chess.Board,
-    depth: int = 16,
-    time_limit: float = 1.5,
-    multipv: int = 3,
+    depth: int = 14,
+    time_limit: float = 0.28,
+    multipv: int = 2,
+    game: object = None,
 ) -> Dict[str, Any]:
     """Analyze a single chess.Board with Stockfish and return normalized eval + MultiPV lines."""
     if board.is_game_over():
@@ -212,7 +215,7 @@ def analyze_board_with_engine(
     actual_multipv = max(1, min(multipv, legal_count))
     limit = chess.engine.Limit(depth=depth, time=time_limit)
 
-    raw_infos = engine.analyse(board, limit, multipv=actual_multipv)
+    raw_infos = engine.analyse(board, limit, multipv=actual_multipv, game=game)
     if isinstance(raw_infos, dict):
         raw_infos = [raw_infos]
 
@@ -328,8 +331,10 @@ def classify_move(
     eval_before: Dict[str, Any],
     eval_after: Dict[str, Any],
     last_book_ply: int,
+    prev_move: Optional[Dict[str, Any]] = None,
+    comment_memory: Optional[AntiRepetitionMemory] = None,
 ) -> Dict[str, Any]:
-    """Classify a single move and generate accuracy, CPL, and Turkish coaching commentary."""
+    """Classify a single move with calibrated MultiPV Great-Move, Miss detection, Win% accuracy & Turkish commentary."""
     is_white = move_rec["color"] == "white"
     ply = move_rec["ply"]
     played_uci = move_rec["uci"]
@@ -353,7 +358,7 @@ def classify_move(
         win_loss = max(0.0, win_before - win_after)
         cp_loss = max(0, min(1000, max(-1000, cp_before)) - min(1000, max(-1000, cp_after)))
 
-    # Second-best gap from MultiPV
+    # Second-best gap from MultiPV (crucial for true "only winning / only saving move" Great Move detection)
     pv_lines = eval_before.get("pv_lines") or []
     second_gap = 0.0
     if len(pv_lines) >= 2:
@@ -380,45 +385,85 @@ def classify_move(
     board_before = chess.Board(move_rec["fen_before"])
     mv_obj = chess.Move.from_uci(played_uci)
 
-    # Determine classification
+    # Detect obvious trivial recapture on the exact square opponent just captured on
+    is_trivial_recapture = bool(
+        prev_move
+        and prev_move.get("is_capture")
+        and move_rec.get("is_capture")
+        and prev_move.get("to") == move_rec.get("to")
+    )
+    opp_just_erred = bool(
+        prev_move
+        and prev_move.get("classification") in ("mistake", "blunder", "miss")
+        and float(prev_move.get("win_loss") or 0.0) >= 15.0
+    )
+
+    # True PV #2 tie: played the 2nd engine line when PV #1 and PV #2 are practically equal
+    is_tied_pv2 = bool(
+        not is_engine_best
+        and len(pv_lines) >= 2
+        and played_uci == pv_lines[1].get("first_uci")
+        and second_gap <= 0.25
+        and win_loss <= 0.25
+    )
+
+    # Determine symmetric Expected-Points / Win%-calibrated classification
     if ply <= last_book_ply and win_loss < 8.0 and not allowed_mate:
         cls_key = "book"
     elif move_rec.get("is_checkmate"):
         cls_key = "best"
-    elif allowed_mate:
-        cls_key = "blunder"
-    elif missed_mate and win_after < 82.0:
-        cls_key = "blunder"
-    elif missed_mate and mate_before is not None and mate_before <= 2:
-        cls_key = "mistake"
-    elif is_engine_best or win_loss <= 0.5:
+    elif is_engine_best:
         if (
             ply > last_book_ply
-            and second_gap >= 8.0
+            and len(pv_lines) >= 2
+            and second_gap >= 10.0
             and win_before < 88.0
             and win_after >= 54.0
+            and not is_trivial_recapture
             and _is_tactical_sacrifice(board_before, mv_obj)
         ):
             cls_key = "brilliant"
         elif (
             ply > last_book_ply
-            and second_gap >= 12.0
-            and win_before < 90.0
-            and win_after >= 25.0
+            and len(pv_lines) >= 2
+            and win_before < 95.0
+            and win_after >= 12.0
+            and (not is_trivial_recapture or second_gap >= 25.0)
+            and (
+                second_gap >= 8.0
+                or (opp_just_erred and second_gap >= 6.0)
+            )
         ):
             cls_key = "great"
         else:
             cls_key = "best"
-    elif win_loss <= 2.0:
+    elif not allowed_mate and not missed_mate and is_tied_pv2:
+        cls_key = "best"
+    elif not allowed_mate and not missed_mate and win_loss <= 2.2:
         cls_key = "excellent"
-    elif win_loss <= 5.0:
+    elif not allowed_mate and not missed_mate and win_loss <= 5.5:
         cls_key = "good"
-    elif win_loss <= 10.0:
+    elif not allowed_mate and not missed_mate and win_loss <= 7.5:
         cls_key = "inaccuracy"
-    elif win_loss <= 20.0:
-        cls_key = "mistake"
-    else:
+    elif (
+        # Symmetric "Kaçırılan hamle (Miss)" BEFORE blunder:
+        # 1) Missed forced mate while staying at least equal
+        # 2) Opponent just erred seriously (>=15% Win% loss) and mover missed the punishment (both sides equally!)
+        # 3) Had a decisive winning position (>=82%) and missed the knockout while staying >= equal
+        (missed_mate and win_after >= 45.0)
+        or (opp_just_erred and win_loss >= 18.0 and (second_gap >= 6.0 or win_loss >= 22.0))
+        or (win_before >= 82.0 and win_loss >= 22.0 and win_after >= 48.0)
+    ):
+        cls_key = "miss"
+    elif (
+        allowed_mate
+        or (missed_mate and win_after < 45.0)
+        or win_loss >= 33.0
+        or (win_before >= 45.0 and win_after <= 15.0 and win_loss >= 28.0)
+    ):
         cls_key = "blunder"
+    else:
+        cls_key = "mistake"
 
     acc = 100.0 if cls_key == "book" else move_accuracy_from_win_loss(win_loss)
     cls_meta = CLASSIFICATIONS[cls_key]
@@ -445,36 +490,29 @@ def classify_move(
         pv_best_san=pv_best_san,
     )
 
-    if move_rec.get("is_checkmate"):
-        comment = f"Şah mat! {played_san} ile maç kazanıldı."
-    elif cls_key == "book":
-        comment = "Açılış teorisi (kitap hamlesi)."
-    elif allowed_mate:
-        m_num = abs(mate_after) if mate_after else 1
-        comment = f"Büyük hata! Rakibe {m_num} hamlede mat fırsatı verildi. Bunun yerine {best_san} oynanmalıydı."
-    elif missed_mate:
-        comment = f"Mat fırsatı kaçırıldı! {best_san} ile {mate_before} hamlede zorunlu mat vardı (konum: {ev_a})."
-    elif cls_key == "brilliant":
-        comment = f"Parlak hamle! {played_san} ile güçlü bir taktik feda ve üstün devam yolu bulundu."
-    elif cls_key == "great":
-        comment = f"Harika hamle! Bu kritik konumda avantajı koruyan tek güçlü devam yolu {played_san} idi."
-    elif cls_key == "best":
-        comment = f"En iyi hamle! Stockfish'in bir numaralı önerisi ({ev_a})."
-    elif cls_key == "excellent":
-        comment = f"Mükemmel hamle, konumun gücünü koruyor ({ev_a})."
-    elif cls_key == "good":
-        comment = f"İyi hamle. Alternatif olarak {best_san} biraz daha keskin olabilirdi ({ev_a})."
-    elif cls_key == "inaccuracy":
-        comment = f"Küçük kusur ({ev_b} → {ev_a}). Bunun yerine {best_san} daha isabetli olurdu."
-    elif cls_key == "mistake":
-        comment = f"Hata! Avantaj önemli ölçüde azaldı ({ev_b} → {ev_a}). En iyi hamle {best_san} idi."
-    else:
-        comment = f"Büyük hata! Konum ciddi biçimde bozuldu ({ev_b} → {ev_a}). Bunun yerine {best_san} oynanmalıydı."
-
-    # Enrich comment with board-verified tactical detail (skip for pure book moves)
     extra_details = tactics_info.get("extra_sentences") or []
-    if cls_key != "book" and extra_details:
-        comment = comment + " " + " ".join(extra_details)
+    comment = build_rich_move_comment(
+        board_before=board_before,
+        move=mv_obj,
+        played_san=played_san,
+        played_tr_san=move_rec.get("tr_san") or played_san,
+        best_san=best_san,
+        best_tr_san=best_tr_san,
+        cls_key=cls_key,
+        win_before=win_before,
+        win_after=win_after,
+        ev_b=ev_b,
+        ev_a=ev_a,
+        ply=ply,
+        is_checkmate=bool(move_rec.get("is_checkmate")),
+        allowed_mate=allowed_mate,
+        missed_mate=missed_mate,
+        mate_before=mate_before,
+        mate_after=mate_after,
+        opp_just_erred=opp_just_erred,
+        tactic_details=extra_details,
+        memory=comment_memory,
+    )
 
     return {
         "classification": cls_key,
@@ -532,7 +570,7 @@ def build_annotated_pgn(parsed: Dict[str, Any], analyzed_moves: List[Dict[str, A
         parts = []
         if ev_disp:
             parts.append(f"[%eval {ev_disp}]")
-        if cls_key in ("brilliant", "great", "inaccuracy", "mistake", "blunder"):
+        if cls_key in ("brilliant", "great", "inaccuracy", "mistake", "miss", "blunder"):
             parts.append(m.get("comment", ""))
         if parts:
             tokens.append("{" + " ".join(parts) + "}")
@@ -550,6 +588,7 @@ class QuickEngineManager:
         self._lock = threading.Lock()
         self._engine: Optional[chess.engine.SimpleEngine] = None
         self._info: Optional[Dict[str, Any]] = None
+        self._fen_cache: Dict[Tuple[str, int], Dict[str, Any]] = {}
 
     def _ensure_started(self) -> chess.engine.SimpleEngine:
         if self._engine is None:
@@ -581,7 +620,12 @@ class QuickEngineManager:
         except ValueError as exc:
             raise ValueError(f"Geçersiz FEN: {fen}") from exc
 
+        norm_fen = board.fen()
+        cache_key = (norm_fen, max(1, int(multipv)))
         with self._lock:
+            cached = self._fen_cache.get(cache_key)
+            if cached is not None and int(cached.get("depth") or 0) >= min(depth, 10):
+                return dict(cached)
             try:
                 eng = self._ensure_started()
                 result = analyze_board_with_engine(eng, board, depth=depth, time_limit=time_limit, multipv=multipv)
@@ -590,13 +634,17 @@ class QuickEngineManager:
                 eng = self._ensure_started()
                 result = analyze_board_with_engine(eng, board, depth=depth, time_limit=time_limit, multipv=multipv)
 
-        result["fen"] = board.fen()
-        result["turn"] = "white" if board.turn == chess.WHITE else "black"
-        result["is_check"] = board.is_check()
-        result["is_checkmate"] = board.is_checkmate()
-        result["is_stalemate"] = board.is_stalemate()
-        result["legal_moves"] = legal_moves_map(board)
-        return result
+            result["fen"] = norm_fen
+            result["turn"] = "white" if board.turn == chess.WHITE else "black"
+            result["is_check"] = board.is_check()
+            result["is_checkmate"] = board.is_checkmate()
+            result["is_stalemate"] = board.is_stalemate()
+            result["legal_moves"] = legal_moves_map(board)
+            self._fen_cache[cache_key] = dict(result)
+            if len(self._fen_cache) > 96:
+                oldest = next(iter(self._fen_cache))
+                self._fen_cache.pop(oldest, None)
+            return result
 
     def shutdown(self) -> None:
         with self._lock:
@@ -638,11 +686,11 @@ class GameAnalysisController:
         self,
         raw_text: str,
         job_id: str,
-        depth: int = 16,
-        time_per_move: float = 1.5,
-        threads: int = 4,
-        hash_mb: int = 128,
-        multipv: int = 3,
+        depth: int = 14,
+        time_per_move: float = 0.28,
+        threads: int = 8,
+        hash_mb: int = 256,
+        multipv: int = 2,
         custom_fen: Optional[str] = None,
     ) -> Generator[Dict[str, Any], None, None]:
         """Parse and analyze a complete chess game, yielding structured SSE event dicts."""
@@ -650,7 +698,7 @@ class GameAnalysisController:
         cancel_ev = self.register_job(job_id)
 
         depth = max(6, min(26, int(depth)))
-        time_per_move = max(0.15, min(15.0, float(time_per_move)))
+        time_per_move = max(0.05, min(15.0, float(time_per_move)))
         cpu_max = min(os.cpu_count() or 4, int(os.environ.get("SF_MAX_THREADS") or "64"))
         hash_cap = int(os.environ.get("SF_MAX_HASH_MB") or "2048")
         threads = max(1, min(cpu_max, int(threads)))
@@ -692,10 +740,19 @@ class GameAnalysisController:
             engine = chess.engine.SimpleEngine.popen_uci(str(self.engine_path), **popen_kwargs)
             engine.configure({"Threads": threads, "Hash": hash_mb})
 
-            # Evaluate ply 0 (starting position)
-            start_board = chess.Board(parsed["start_fen"])
+            # Keep a single game token + incremental board so Stockfish preserves Hash/TT and repetition history
+            game_token = job_id
+            game_board = chess.Board(parsed["start_fen"])
+            last_book_ply = parsed["last_book_ply"]
+
+            # Ply 0 (standard starting position needs only a lightweight check)
+            is_std_start = parsed["start_fen"] == chess.STARTING_FEN
+            p0_depth = min(depth, 12) if is_std_start else depth
+            p0_time = min(time_per_move, 0.12) if is_std_start else time_per_move
+            p0_mpv = min(multipv, 2) if is_std_start else multipv
+
             eval_prev = analyze_board_with_engine(
-                engine, start_board, depth=depth, time_limit=time_per_move, multipv=multipv
+                engine, game_board, depth=p0_depth, time_limit=p0_time, multipv=p0_mpv, game=game_token
             )
             evals_by_ply: List[Dict[str, Any]] = [eval_prev]
 
@@ -717,15 +774,40 @@ class GameAnalysisController:
             black_cpls: List[int] = []
             white_counts = {k: 0 for k in CLASSIFICATIONS}
             black_counts = {k: 0 for k in CLASSIFICATIONS}
+            game_comment_mem = AntiRepetitionMemory(template_window=14, opener_window=6)
 
             for move_rec in parsed["moves"]:
                 if cancel_ev.is_set():
                     yield {"event": "cancelled", "data": {"analyzed_plies": len(analyzed_moves)}}
                     return
 
-                board_after = chess.Board(move_rec["fen_after"])
+                mv_uci = chess.Move.from_uci(move_rec["uci"])
+                if mv_uci in game_board.legal_moves:
+                    game_board.push(mv_uci)
+                else:
+                    game_board = chess.Board(move_rec["fen_after"])
+
+                # Adaptive per-ply budget: full accuracy on real positions, fast pass on book / forced / mop-up plies
+                ply_depth = depth
+                ply_time = time_per_move
+                ply_mpv = multipv
+                legal_cnt = 0 if game_board.is_game_over() else game_board.legal_moves.count()
+
+                if legal_cnt == 1:
+                    ply_depth = min(depth, 10)
+                    ply_time = min(time_per_move, 0.08)
+                    ply_mpv = 1
+                elif move_rec["ply"] <= last_book_ply:
+                    ply_depth = min(depth, 11)
+                    ply_time = min(time_per_move, 0.10)
+                    ply_mpv = min(multipv, 2)
+                elif eval_prev.get("mate") is not None or abs(eval_prev.get("cp_equiv", 0)) >= 950:
+                    ply_depth = min(depth, 12)
+                    ply_time = min(time_per_move, 0.15)
+                    ply_mpv = min(multipv, 2)
+
                 eval_curr = analyze_board_with_engine(
-                    engine, board_after, depth=depth, time_limit=time_per_move, multipv=multipv
+                    engine, game_board, depth=ply_depth, time_limit=ply_time, multipv=ply_mpv, game=game_token
                 )
                 evals_by_ply.append(eval_curr)
 
@@ -734,6 +816,8 @@ class GameAnalysisController:
                     eval_before=eval_prev,
                     eval_after=eval_curr,
                     last_book_ply=parsed["last_book_ply"],
+                    prev_move=analyzed_moves[-1] if analyzed_moves else None,
+                    comment_memory=game_comment_mem,
                 )
 
                 enriched = {
@@ -797,10 +881,10 @@ class GameAnalysisController:
                         "comment": m["comment"],
                     }
                     for m in analyzed_moves
-                    if m["classification"] in ("brilliant", "great", "blunder", "mistake")
+                    if m["classification"] in ("brilliant", "great", "blunder", "miss", "mistake")
                 ],
                 key=lambda x: (
-                    2 if x["classification"] in ("blunder", "brilliant") else 1,
+                    2 if x["classification"] in ("blunder", "brilliant", "miss") else 1,
                     x["win_loss"],
                 ),
                 reverse=True,

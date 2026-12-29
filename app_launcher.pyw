@@ -101,7 +101,7 @@ def main() -> None:
         flags = subprocess.CREATE_NO_WINDOW | subprocess.DETACHED_PROCESS
 
     subprocess.Popen(
-        [py_exe, str(SERVER_SCRIPT), "--host", HOST, "--port", str(port), "--auto-shutdown"],
+        [py_exe, str(SERVER_SCRIPT), "--host", "0.0.0.0", "--port", str(port), "--auto-shutdown"],
         cwd=str(BASE_DIR),
         stdin=subprocess.DEVNULL,
         stdout=subprocess.DEVNULL,

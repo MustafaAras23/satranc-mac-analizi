@@ -4,21 +4,38 @@
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <title>Stockfish 19 — Satranç Stüdyosu</title>
-  <link rel="icon" type="image/svg+xml" href="/favicon.svg" />
+  <link rel="icon" type="image/svg+xml" href="/favicon.svg?v=logo2" />
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500;600;700&display=swap" />
-  <link rel="stylesheet" href="/styles.css?v=puzzles2" />
+  <link rel="stylesheet" href="/styles.css?v=worlds1" />
 </head>
 <body class="theme-vintage">
   <div class="app-shell">
+    <canvas id="dynamicSpaceCanvas" class="dynamic-bg-canvas hidden" aria-hidden="true"></canvas>
+    <canvas id="dynamicSpaceFxCanvas" class="dynamic-bg-canvas dynamic-fx-canvas hidden" aria-hidden="true"></canvas>
     <!-- Left Vertical Pro Navigation Rail -->
     <aside class="nav-rail" aria-label="Ana Menü">
-      <div class="rail-brand" title="Stockfish 19 Satranç Stüdyosu">
-        <svg viewBox="0 0 32 32" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
-          <path d="M8 26h16M10 22h12l-1-6c3-2 4-6 2-9-2-3-6-4-9-2l-2-2-1 4-4 3 1 3 5-1-2 4z" fill="currentColor" fill-opacity="0.22"/>
+      <button class="rail-brand" id="brandLogoBtn" title="Stockfish 19 Satranç Stüdyosu — Kraliyet Arması">
+        <svg viewBox="0 0 64 64" width="32" height="32" class="brand-logo-svg" aria-hidden="true">
+          <defs>
+            <linearGradient id="logoKnightG" x1="15%" y1="8%" x2="88%" y2="92%">
+              <stop offset="0%" stop-color="#ffffff"/>
+              <stop offset="55%" stop-color="#bae6fd"/>
+              <stop offset="100%" stop-color="#38bdf8"/>
+            </linearGradient>
+            <linearGradient id="logoCrownG" x1="0%" y1="0%" x2="100%" y2="100%">
+              <stop offset="0%" stop-color="#fef08a"/>
+              <stop offset="100%" stop-color="#f59e0b"/>
+            </linearGradient>
+          </defs>
+          <path d="M10 47 A25 25 0 0 1 54 19" fill="none" stroke="currentColor" stroke-width="1.6" stroke-opacity="0.42" stroke-dasharray="3 4"/>
+          <path class="logo-crown" d="M23 19 L21 9.5 L28.5 14 L33 6.5 L37.5 14 L45 9.5 L43 19 Z" fill="url(#logoCrownG)" stroke="#09111f" stroke-width="1.5" stroke-linejoin="round"/>
+          <path d="M16 54 H48 L46 48.5 H41.5 C43.5 39, 41.5 29, 34 24 C30 21.8, 25.8 22, 22.8 24.2 L19.6 21 L18.6 26.2 L13.5 31.2 C12.4 33.4, 13.8 36.4, 16.8 36.4 L25.2 33.2 C23 38.4, 19.8 42.6, 18.6 48.5 H16 Z" fill="url(#logoKnightG)" stroke="#09111f" stroke-width="1.9" stroke-linejoin="round"/>
+          <circle cx="24" cy="29.2" r="1.6" fill="#0b1526"/>
+          <circle class="logo-star" cx="50" cy="13" r="2.4" fill="#e0f2fe"/>
         </svg>
-      </div>
+      </button>
 
       <nav class="rail-nav">
         <button class="rail-btn active" data-view="vs" id="navVs" title="Elo Botları ve Büyükustalarla VS Maç">
@@ -117,28 +134,44 @@
             <span class="header-coach-av" id="headerCoachAv"></span>
             <span class="header-coach-label" id="headerCoachLabel">Koç Defne</span>
           </button>
+
+          <button class="header-panel-btn active" id="sidePanelToggleBtn" title="Yan paneli aç / kapat (Kısayol: P)" aria-expanded="true">
+            <svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+              <rect x="3" y="3" width="18" height="18" rx="2"/><line x1="15" y1="3" x2="15" y2="21"/>
+            </svg>
+            <span id="sidePanelToggleLabel">Paneli Gizle</span>
+          </button>
         </div>
       </header>
 
       <main class="workspace">
         <!-- Center Stage: Coach Speech Banner + Eval Bar + Chessboard + Transport -->
         <section class="board-stage">
-          <!-- Illustrated Turkish Coach + Sleek Speech Bubble -->
+          <!-- Illustrated Turkish Coach + Sleek Speech Bubble + Animated King Emotes -->
           <div class="coach-stage-bar" id="coachStageBar">
             <button class="coach-avatar-btn" id="coachAvatarBtn" title="Eğitmeni değiştir">
               <div class="coach-avatar-frame" id="stageCoachAvatar"></div>
               <span class="coach-name-pill" id="stageCoachName">Koç Defne</span>
             </button>
+            <div class="coach-emote-popup hidden" id="coachEmotePopup" title="Kapatmak için tıkla"></div>
             <div class="speech-bubble" id="stageSpeechBubble">
               <div class="speech-bubble-top">
                 <span class="speech-tag hidden" id="stageSpeechTag"></span>
-                <button class="bubble-speak-btn" id="stageSpeakBtn" title="Mesajı Türkçe sesli dinle">
-                  <svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round">
-                    <polygon points="11 5 6 9 2 9 2 15 6 15 11 19 11 5"/><path d="M15.54 8.46a5 5 0 0 1 0 7.07"/>
-                  </svg>
-                </button>
+                <div class="speech-top-actions">
+                  <button class="bubble-speak-btn" id="coachEmoteBtn" title="Kral tepki emojileri">
+                    <svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                      <path d="M3 17h18l-2-9-4.5 3.5L12 5l-2.5 6.5L5 8l-2 9z"/><path d="M5 20h14"/>
+                    </svg>
+                  </button>
+                  <button class="bubble-speak-btn" id="stageSpeakBtn" title="Mesajı Türkçe sesli dinle">
+                    <svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round">
+                      <polygon points="11 5 6 9 2 9 2 15 6 15 11 19 11 5"/><path d="M15.54 8.46a5 5 0 0 1 0 7.07"/>
+                    </svg>
+                  </button>
+                </div>
               </div>
               <p class="speech-text" id="stageSpeechText">Hoş geldin! Elo botları veya Büyükustalarla VS maça başlayabilir, ya da maçını analiz edebilirsin.</p>
+              <div class="coach-emote-tray hidden" id="coachEmoteTray"></div>
             </div>
           </div>
 
@@ -154,7 +187,10 @@
                 <span class="captured-row" id="topCaptured"></span>
               </div>
             </div>
-            <div class="player-acc hidden" id="topAccBadge">—</div>
+            <div class="player-right-badges">
+              <div class="clock-badge hidden" id="topClockBadge">05:00</div>
+              <div class="player-acc hidden" id="topAccBadge">—</div>
+            </div>
           </div>
 
           <!-- Board Core: Eval Bar + 8x8 Interactive Board -->
@@ -195,7 +231,10 @@
                 <span class="captured-row" id="bottomCaptured"></span>
               </div>
             </div>
-            <div class="player-acc hidden" id="bottomAccBadge">—</div>
+            <div class="player-right-badges">
+              <div class="clock-badge hidden" id="bottomClockBadge">05:00</div>
+              <div class="player-acc hidden" id="bottomAccBadge">—</div>
+            </div>
           </div>
 
           <!-- Exploration Banner -->
@@ -242,8 +281,15 @@
           </div>
         </section>
 
+        <!-- Right Side Panel Dock Handle (always accessible across all 5 tabs) -->
+        <button class="side-panel-edge-btn" id="sidePanelEdgeBtn" title="Yan paneli gizle / aç (P)" aria-label="Yan paneli gizle veya aç">
+          <svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2.3" stroke-linecap="round" stroke-linejoin="round">
+            <polyline points="9 18 15 12 9 6"/>
+          </svg>
+        </button>
+
         <!-- Right Dedicated Studio Panel -->
-        <aside class="side-panel">
+        <aside class="side-panel" id="sidePanel">
           <!-- VIEW 1: VS MATCH ARENA -->
           <div class="view-pane active" id="view-vs">
             <!-- Lobby -->
@@ -251,17 +297,18 @@
               <div class="panel-header">
                 <div>
                   <h2 class="panel-title">VS Arena</h2>
-                  <p class="panel-sub">Kalibreli Elo botları ve gerçek Dünya Şampiyonları</p>
+                  <p class="panel-sub">Elo botları, Büyükustalar ve Arkadaşla 1v1 VS</p>
                 </div>
               </div>
 
               <div class="vs-toolbar">
                 <div class="segmented full" role="tablist">
-                  <button class="seg-btn active" id="vsSubBots" data-vssub="bots">Elo Botları (400–3200)</button>
-                  <button class="seg-btn" id="vsSubGm" data-vssub="gm">Ünlü Ustalar (10)</button>
+                  <button class="seg-btn active" id="vsSubBots" data-vssub="bots">Elo Botları</button>
+                  <button class="seg-btn" id="vsSubGm" data-vssub="gm">Ustalar (10)</button>
+                  <button class="seg-btn" id="vsSubFriend" data-vssub="friend">Arkadaşla VS</button>
                 </div>
 
-                <div class="vs-settings-grid">
+                <div class="vs-settings-grid" id="vsBotSettingsGrid">
                   <div class="vs-setting-row">
                     <span class="setting-label">Taş Rengin</span>
                     <div class="segmented compact" id="vsColorPicker">
@@ -285,6 +332,183 @@
               <div class="pane-scroll">
                 <div class="vs-bot-grid" id="vsBotGrid"></div>
                 <div class="vs-gm-list hidden" id="vsGmList"></div>
+
+                <!-- Friend 1v1 VS Lobby (Local Pass & Play + Live Invite Room) -->
+                <div class="pvp-lobby-pane hidden" id="vsFriendPane">
+                  <div class="pvp-fair-note">
+                    <svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="11" width="18" height="11" rx="2"/><path d="M7 11V7a5 5 0 0 1 10 0v4"/></svg>
+                    <span><strong>Adil 1v1 Modu:</strong> Maç boyunca gösterge çubuğu ve koç yorumları gizlidir; maç bitince <em>Maçı İncele</em> butonuna bastığında açılır.</span>
+                  </div>
+
+                  <div class="segmented full" id="pvpModeSwitch">
+                    <button class="seg-btn active" id="pvpModeLocalBtn" data-pvpmode="local">Aynı Cihazda (2 Kişi)</button>
+                    <button class="seg-btn" id="pvpModeRoomBtn" data-pvpmode="room">Canlı Oda (Link / Kod)</button>
+                  </div>
+
+                  <div class="error-box hidden" id="pvpLobbyError"></div>
+
+                  <!-- Sub-mode A: Same-Screen 2-Player VS -->
+                  <div class="card" id="pvpLocalForm">
+                    <div class="card-head">
+                      <h3>Yan Yana 2 Kişilik Maç</h3>
+                      <span class="muted-tag">Aynı ekran</span>
+                    </div>
+                    <div class="pvp-field-row">
+                      <label class="field-item">
+                        <span>Beyaz Oyuncu</span>
+                        <input id="pvpWhiteName" type="text" maxlength="28" value="Oyuncu 1" placeholder="Beyaz adı" />
+                      </label>
+                      <label class="field-item">
+                        <span>Siyah Oyuncu</span>
+                        <input id="pvpBlackName" type="text" maxlength="28" value="Oyuncu 2" placeholder="Siyah adı" />
+                      </label>
+                    </div>
+                    <label class="field-item">
+                      <span>Süre Kontrolü</span>
+                      <select id="pvpLocalTime">
+                        <option value="none" selected>Sınırsız (Saatsiz)</option>
+                        <option value="1+0">1+0 · Bullet</option>
+                        <option value="3+2">3+2 · Blitz</option>
+                        <option value="5+0">5+0 · Blitz</option>
+                        <option value="10+0">10+0 · Rapid</option>
+                        <option value="15+10">15+10 · Rapid</option>
+                      </select>
+                    </label>
+                    <label class="chk-item">
+                      <input type="checkbox" id="pvpAutoFlip" />
+                      <span>Her hamleden sonra tahtayı otomatik çevir</span>
+                    </label>
+                    <button id="pvpStartLocalBtn" class="btn-primary full-width">Arkadaşınla Maça Başla</button>
+                  </div>
+
+                  <!-- Sub-mode B: Live Network / LAN / Invite Room -->
+                  <div class="pvp-room-forms hidden" id="pvpRoomForm">
+                    <div class="card">
+                      <div class="card-head">
+                        <h3>Oda Kur &amp; Davet Et</h3>
+                        <span class="muted-tag">Link veya 6 haneli kod</span>
+                      </div>
+                      <label class="field-item">
+                        <span>Senin Adın</span>
+                        <input id="pvpHostName" type="text" maxlength="28" value="Oyuncu 1" placeholder="Adın" />
+                      </label>
+                      <div class="vs-setting-row">
+                        <span class="setting-label">Taş Rengin</span>
+                        <div class="segmented compact" id="pvpHostColorPicker">
+                          <button class="seg-btn active" data-pvpcolor="white">Beyaz</button>
+                          <button class="seg-btn" data-pvpcolor="random">Rastgele</button>
+                          <button class="seg-btn" data-pvpcolor="black">Siyah</button>
+                        </div>
+                      </div>
+                      <label class="field-item">
+                        <span>Süre Kontrolü</span>
+                        <select id="pvpRoomTime">
+                          <option value="none" selected>Sınırsız (Saatsiz)</option>
+                          <option value="1+0">1+0 · Bullet</option>
+                          <option value="3+2">3+2 · Blitz</option>
+                          <option value="5+0">5+0 · Blitz</option>
+                          <option value="10+0">10+0 · Rapid</option>
+                          <option value="15+10">15+10 · Rapid</option>
+                        </select>
+                      </label>
+                      <button id="pvpCreateRoomBtn" class="btn-primary full-width">Oda Kur ve Davet Linki Al</button>
+                    </div>
+
+                    <div class="card">
+                      <div class="card-head">
+                        <h3>Arkadaşının Odasına Katıl</h3>
+                        <span class="muted-tag">Oda kodu ile</span>
+                      </div>
+                      <label class="field-item">
+                        <span>Senin Adın</span>
+                        <input id="pvpGuestName" type="text" maxlength="28" value="Oyuncu 2" placeholder="Adın" />
+                      </label>
+                      <div class="import-row">
+                        <input id="pvpJoinCodeInput" type="text" maxlength="10" placeholder="Oda kodu (ör. K7M4P2)" style="text-transform:uppercase;font-family:var(--font-mono);letter-spacing:0.08em;" />
+                        <button id="pvpJoinRoomBtn" class="btn-secondary">Katıl</button>
+                      </div>
+                    </div>
+                  </div>
+                </div>
+              </div>
+            </div>
+
+            <!-- Active Friend 1v1 Match View (ZERO commentary, ZERO eval bar until post-game review!) -->
+            <div class="vs-match-view hidden" id="pvpMatchView">
+              <div class="vs-match-header">
+                <div class="pvp-header-meta">
+                  <div class="pvp-matchup-title" id="pvpMatchupTitle">Oyuncu 1 vs Oyuncu 2</div>
+                  <div class="pvp-match-sub">
+                    <span class="pvp-mode-pill" id="pvpModeBadge">Aynı Cihaz · 1v1</span>
+                    <span class="pvp-turn-status" id="pvpStatusText">Sıra Beyazda</span>
+                  </div>
+                </div>
+                <button id="pvpBackLobbyBtn" class="btn-xs ghost">Lobi</button>
+              </div>
+
+              <div class="pvp-blind-strip" id="pvpBlindStrip">
+                <svg viewBox="0 0 24 24" width="13" height="13" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="11" width="18" height="11" rx="2"/><path d="M7 11V7a5 5 0 0 1 10 0v4"/></svg>
+                <span>Gösterge çubuğu ve hamle yorumları kapalı · Maç sonu inceleyebilirsin</span>
+              </div>
+
+              <!-- Waiting Room Invite Card (Live Room Mode) -->
+              <div class="pvp-waiting-box hidden" id="pvpWaitingBox">
+                <div class="pvp-wait-label">Arkadaşını davet et — katılınca maç başlar</div>
+                <div class="pvp-room-code-row">
+                  <span class="pvp-room-code" id="pvpRoomCodeDisplay">------</span>
+                  <button id="pvpCopyCodeBtn" class="btn-xs">Kodu Kopyala</button>
+                  <button id="pvpCopyLinkBtn" class="btn-xs primary">Linki Kopyala</button>
+                </div>
+                <div class="pvp-lan-row hidden" id="pvpLanLinkRow">
+                  <span class="muted-tag" id="pvpLanLinkText"></span>
+                  <button id="pvpCopyLanBtn" class="btn-xs">Wi-Fi Linki</button>
+                </div>
+                <button id="pvpAbortRoomBtn" class="btn-xs danger">Odayı İptal Et</button>
+              </div>
+
+              <!-- Draw Offer Banner -->
+              <div class="pvp-draw-banner hidden" id="pvpDrawOfferBanner">
+                <span id="pvpDrawOfferText">Rakibin beraberlik teklif etti!</span>
+                <div class="mini-actions">
+                  <button id="pvpAcceptDrawBtn" class="btn-xs primary">Kabul Et</button>
+                  <button id="pvpDeclineDrawBtn" class="btn-xs danger">Reddet</button>
+                </div>
+              </div>
+
+              <!-- Post-Game Result Banner (Eval Bar & Coach Stay Hidden Until User Clicks "Maçı İncele"!) -->
+              <div class="vs-result-banner hidden" id="pvpResultBanner">
+                <div class="vs-result-title" id="pvpResultTitle">Maç Tamamlandı!</div>
+                <p class="pvp-review-hint">Gösterge çubuğu ve koç analizini görmek için <strong>Maçı İncele</strong> butonuna bas.</p>
+                <div class="vs-result-actions">
+                  <button id="pvpReviewBtn" class="btn-xs primary">Maçı İncele (Stockfish Analiz)</button>
+                  <button id="pvpRematchBtn" class="btn-xs">Rövanş</button>
+                  <button id="pvpNewMatchBtn" class="btn-xs ghost">Yeni Maç</button>
+                </div>
+              </div>
+
+              <!-- Fair In-Match Action Bar (NO hints, NO engine tools!) -->
+              <div class="vs-tools-bar" id="pvpToolsBar">
+                <button id="pvpUndoBtn" class="tool-btn" title="Son hamleyi geri al (Aynı cihaz modu)">
+                  <svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 7v6h6"/><path d="M21 17a9 9 0 0 0-9-9 9 9 0 0 0-6 2.3L3 13"/></svg>
+                  <span>Geri Al</span>
+                </button>
+                <button id="pvpDrawBtn" class="tool-btn" title="Beraberlik teklif et veya kabul et">
+                  <svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M8 12h8"/><circle cx="12" cy="12" r="9"/></svg>
+                  <span>Beraberlik</span>
+                </button>
+                <button id="pvpResignBtn" class="tool-btn danger" title="Maçtan çekil (Teslim Ol)">
+                  <svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 15s1-1 4-1 5 2 8 2 4-1 4-1V3s-1 1-4 1-5-2-8-2-4 1-4 1z"/><line x1="4" y1="22" x2="4" y2="15"/></svg>
+                  <span>Teslim</span>
+                </button>
+                <button id="pvpFlipInlineBtn" class="tool-btn" title="Tahtayı çevir">
+                  <svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="m17 2 4 4-4 4"/><path d="M3 11v-1a4 4 0 0 1 4-4h14"/><path d="m7 22-4-4 4-4"/><path d="M21 13v1a4 4 0 0 1-4 4H3"/></svg>
+                  <span>Çevir</span>
+                </button>
+              </div>
+
+              <!-- Pure Move Notation List (ZERO commentary, ZERO eval numbers!) -->
+              <div class="pvp-moves-pane" id="pvpMovesWrap">
+                <div class="moves-empty">İlk hamle bekleniyor…</div>
               </div>
             </div>
 
@@ -356,7 +580,7 @@
             <nav class="sub-tabs" aria-label="Analiz Bölümleri">
               <button class="subtab-btn active" data-subtab="input">Maç Gir</button>
               <button class="subtab-btn" data-subtab="analysis">Canlı Analiz</button>
-              <button class="subtab-btn" data-subtab="summary">Maç Özeti</button>
+              <button class="subtab-btn" data-subtab="summary">Oyun İncelemesi</button>
             </nav>
 
             <!-- SUB-TAB: INPUT -->
@@ -412,22 +636,22 @@
                 <div class="card">
                   <div class="card-head">
                     <h3>Motor Derinliği</h3>
-                    <span class="muted-tag" id="depthSummary">Derinlik 16</span>
+                    <span class="muted-tag" id="depthSummary">Dengeli · d14 · PV 2</span>
                   </div>
                   <div class="preset-grid" id="depthPresets">
-                    <button class="preset-btn" data-depth="12" data-time="0.6"><strong>Hızlı</strong><span>d12</span></button>
-                    <button class="preset-btn active" data-depth="16" data-time="1.4"><strong>Dengeli</strong><span>d16</span></button>
-                    <button class="preset-btn" data-depth="20" data-time="2.5"><strong>Derin</strong><span>d20</span></button>
-                    <button class="preset-btn" data-depth="22" data-time="4.0"><strong>Ultra</strong><span>d22</span></button>
+                    <button class="preset-btn" data-depth="12" data-time="0.15" data-multipv="2" data-label="Hızlı"><strong>Hızlı</strong><span>~5-10s</span></button>
+                    <button class="preset-btn active" data-depth="14" data-time="0.28" data-multipv="2" data-label="Dengeli"><strong>Dengeli</strong><span>~12-22s</span></button>
+                    <button class="preset-btn" data-depth="17" data-time="0.75" data-multipv="3" data-label="Derin"><strong>Derin</strong><span>~35-55s</span></button>
+                    <button class="preset-btn" data-depth="20" data-time="1.60" data-multipv="3" data-label="Ultra"><strong>Ultra</strong><span>~1 dk+</span></button>
                   </div>
                   <div class="sliders-row">
                     <label class="slider-item">
-                      <span>CPU Çekirdek: <strong id="threadsVal">6</strong></span>
-                      <input id="threadsSlider" type="range" min="1" max="16" value="6" />
+                      <span>CPU Çekirdek: <strong id="threadsVal">8</strong></span>
+                      <input id="threadsSlider" type="range" min="1" max="16" value="8" />
                     </label>
                     <label class="slider-item">
-                      <span>Varyant (MultiPV): <strong id="multipvVal">3</strong></span>
-                      <input id="multipvSlider" type="range" min="1" max="5" value="3" />
+                      <span>Varyant (MultiPV): <strong id="multipvVal">2</strong></span>
+                      <input id="multipvSlider" type="range" min="1" max="5" value="2" />
                     </label>
                   </div>
                 </div>
@@ -528,47 +752,90 @@
               </div>
             </div>
 
-            <!-- SUB-TAB: SUMMARY -->
+            <!-- SUB-TAB: OYUN İNCELEMESİ (TRANSPARENT CHESS.COM-STYLE GAME REVIEW SCORECARD) -->
             <div class="tab-pane" id="tab-summary">
               <div class="pane-scroll" id="summaryScroll">
                 <div class="summary-empty" id="summaryEmpty">
-                  Maç analizi tamamlandığında doğruluk puanları, hata dağılımı ve dönüm noktaları burada özetlenecektir.
+                  Maç analizi tamamlandığında doğruluk puanları, hamle kalite dağılımı ve tahmini oyun puanları burada özetlenecektir.
                 </div>
 
                 <div class="summary-content hidden" id="summaryContent">
-                  <div class="card">
-                    <div class="card-head">
-                      <h3>Maç Doğruluğu (Accuracy)</h3>
+                  <div class="gr-panel">
+                    <!-- Header -->
+                    <div class="gr-head">
+                      <div class="gr-head-title">
+                        <span class="gr-star-badge" aria-hidden="true">★</span>
+                        <h3>Oyun İncelemesi</h3>
+                      </div>
                       <span class="muted-tag" id="summaryElapsed"></span>
                     </div>
-                    <div class="accuracy-rings">
-                      <div class="ring-box">
-                        <svg class="ring-svg" viewBox="0 0 100 100">
-                          <circle class="ring-bg" cx="50" cy="50" r="42" />
-                          <circle class="ring-fg white" id="ringWhite" cx="50" cy="50" r="42" stroke-dasharray="264" stroke-dashoffset="264" />
-                        </svg>
-                        <div class="ring-val" id="summaryAccWhite">0%</div>
-                        <div class="ring-name" id="summaryNameWhite">Beyaz</div>
-                        <div class="ring-acpl" id="summaryAcplWhite">ACPL: 0</div>
-                      </div>
-                      <div class="ring-box">
-                        <svg class="ring-svg" viewBox="0 0 100 100">
-                          <circle class="ring-bg" cx="50" cy="50" r="42" />
-                          <circle class="ring-fg black" id="ringBlack" cx="50" cy="50" r="42" stroke-dasharray="264" stroke-dashoffset="264" />
-                        </svg>
-                        <div class="ring-val" id="summaryAccBlack">0%</div>
-                        <div class="ring-name" id="summaryNameBlack">Siyah</div>
-                        <div class="ring-acpl" id="summaryAcplBlack">ACPL: 0</div>
-                      </div>
-                    </div>
-                  </div>
 
-                  <div class="card">
-                    <div class="card-head">
-                      <h3>Hamle Kalite Dağılımı</h3>
-                      <span class="muted-tag">Beyaz vs Siyah</span>
+                    <!-- Coach Verdict Row -->
+                    <div class="gr-coach-row">
+                      <div class="gr-coach-av" id="grCoachAv"></div>
+                      <div class="gr-coach-bubble" id="grCoachVerdict">
+                        Maç analizi hazır — tüm hamleleri birlikte inceleyelim!
+                      </div>
                     </div>
-                    <div class="breakdown-table" id="breakdownTable"></div>
+
+                    <!-- Interactive Transparent Advantage Graph -->
+                    <div class="gr-chart-wrap" id="summaryEvalChartWrap" title="Hamleye atlamak için grafiğe tıkla">
+                      <svg id="summaryEvalChart" viewBox="0 0 420 74" preserveAspectRatio="none"></svg>
+                    </div>
+
+                    <!-- Players Row (4-col Chess.com symmetry) -->
+                    <div class="gr-grid gr-players-row">
+                      <span class="gr-row-label">Oyuncular</span>
+                      <div class="gr-player-cell">
+                        <span class="gr-player-name" id="summaryNameWhite">Beyaz</span>
+                        <div class="gr-piece-tile white" id="grWhiteTile"></div>
+                      </div>
+                      <span class="gr-vs-sep"></span>
+                      <div class="gr-player-cell">
+                        <span class="gr-player-name" id="summaryNameBlack">Siyah</span>
+                        <div class="gr-piece-tile black" id="grBlackTile"></div>
+                      </div>
+                    </div>
+
+                    <!-- Accuracy Score Row -->
+                    <div class="gr-grid gr-score-row">
+                      <span class="gr-row-label">Doğruluk</span>
+                      <div class="gr-score-pill white" id="summaryAccWhite">0.0</div>
+                      <span></span>
+                      <div class="gr-score-pill black" id="summaryAccBlack">0.0</div>
+                    </div>
+
+                    <div class="gr-divider"></div>
+
+                    <!-- Centered-Icon Move Quality Breakdown -->
+                    <div class="gr-breakdown" id="breakdownTable"></div>
+
+                    <!-- Expand/Collapse Extra Categories & ACPL -->
+                    <button type="button" class="gr-expand-btn" id="grExpandBtn" title="Tüm hamle kategorilerini göster / gizle">
+                      <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><polyline points="6 9 12 15 18 9"/></svg>
+                    </button>
+
+                    <div class="gr-acpl-strip hidden" id="grAcplStrip">
+                      <span>Ort. Kayıp</span>
+                      <strong id="summaryAcplWhite">0 cp</strong>
+                      <span></span>
+                      <strong id="summaryAcplBlack">0 cp</strong>
+                    </div>
+
+                    <div class="gr-divider"></div>
+
+                    <!-- Estimated Game Rating (Oyun Puanı) -->
+                    <div class="gr-grid gr-score-row">
+                      <span class="gr-row-label">Oyun Puanı</span>
+                      <div class="gr-score-pill white rating" id="summaryPerfWhite">1200</div>
+                      <span></span>
+                      <div class="gr-score-pill black rating" id="summaryPerfBlack">1200</div>
+                    </div>
+
+                    <!-- Primary Action CTA -->
+                    <button type="button" id="grStartReviewBtn" class="btn-primary gr-start-btn full-width">
+                      İncelemeyi Başlat
+                    </button>
                   </div>
 
                   <div class="card">
@@ -788,16 +1055,34 @@
         <div class="card">
           <div class="card-head">
             <h3>Hazır Kombinasyonlar</h3>
-            <span class="muted-tag">Tek tıkla uygula</span>
+            <span class="muted-tag">Tahta + Taş + Atmosfer</span>
           </div>
           <div class="quick-combo-row">
-            <button class="combo-pill" data-combo-board="theme-marquetry" data-combo-piece="artisanal_metal">Mozaik &amp; Altın-Gümüş</button>
-            <button class="combo-pill" data-combo-board="theme-marquetry" data-combo-piece="carved_wood">Mozaik &amp; Oyma Ceviz</button>
-            <button class="combo-pill" data-combo-board="theme-vintage" data-combo-piece="vintage">Turkuaz &amp; Çizim</button>
-            <button class="combo-pill" data-combo-board="theme-royal-marble" data-combo-piece="artisanal_metal">Mermer &amp; Kraliyet</button>
-            <button class="combo-pill" data-combo-board="theme-green" data-combo-piece="classic">Klasik Turnuva</button>
-            <button class="combo-pill" data-combo-board="theme-neon" data-combo-piece="neon_crystal">Neon Siber</button>
+            <button class="combo-pill" data-combo-board="theme-transparent-glass" data-combo-piece="crystal_lumen" data-combo-bg="bg-live-earth">✦ Saydam Kristal &amp; Canlı Uzay</button>
+            <button class="combo-pill" data-combo-board="theme-transparent-glass" data-combo-piece="crystal_lumen" data-combo-bg="bg-live-rain">✦ Canlı Tokyo Yağmuru</button>
+            <button class="combo-pill" data-combo-board="theme-transparent-glass" data-combo-piece="staunton_glass" data-combo-bg="bg-live-aurora">✦ Canlı Kuzey Işıkları</button>
+            <button class="combo-pill" data-combo-board="theme-royal-burgundy" data-combo-piece="staunton_pro" data-combo-bg="bg-live-sakura">✦ Canlı Kyoto Sakura</button>
+            <button class="combo-pill" data-combo-board="theme-ocean-ice" data-combo-piece="staunton_glass" data-combo-bg="bg-live-snow">✦ Canlı Karlı Alpler</button>
+            <button class="combo-pill" data-combo-board="theme-oak-club" data-combo-piece="staunton_wood" data-combo-bg="bg-lounge-library">Kraliyet Kütüphanesi &amp; Ahşap</button>
+            <button class="combo-pill" data-combo-board="theme-obsidian-slate" data-combo-piece="staunton_metal" data-combo-bg="bg-space-saturn">Gümüş Metal &amp; Satürn</button>
+            <button class="combo-pill" data-combo-board="theme-marquetry" data-combo-piece="artisanal_metal" data-combo-bg="bg-nature-volcano">Altın Mozaik &amp; Yanardağ</button>
           </div>
+        </div>
+
+        <div class="card">
+          <div class="card-head">
+            <h3>Arka Plan Teması</h3>
+            <span class="muted-tag">6 Canlı Dünya · 22 Full-HD Fotoğraf</span>
+          </div>
+          <div class="cat-pills" id="backdropCatPills">
+            <button class="filter-btn active" data-bgcat="all">Tümü (28)</button>
+            <button class="filter-btn" data-bgcat="live">✦ Canlı (6)</button>
+            <button class="filter-btn" data-bgcat="earth">Uzay &amp; Dünya</button>
+            <button class="filter-btn" data-bgcat="city">Şehirler</button>
+            <button class="filter-btn" data-bgcat="nature">Doğa &amp; Manzara</button>
+            <button class="filter-btn" data-bgcat="lounge">Salon &amp; Kış</button>
+          </div>
+          <div class="backdrop-picker-grid" id="backdropPickerGrid"></div>
         </div>
 
         <div class="card">
@@ -811,7 +1096,7 @@
         <div class="card">
           <div class="card-head">
             <h3>Tahta Temaları</h3>
-            <span class="muted-tag">9 tema · Temel &amp; Şekilli</span>
+            <span class="muted-tag">18 tema · Saydam Cam, Ahşap, Mermer &amp; Turnuva</span>
           </div>
           <div class="board-picker-grid" id="boardPickerGrid"></div>
         </div>
@@ -819,7 +1104,7 @@
         <div class="card">
           <div class="card-head">
             <h3>Taş Setleri</h3>
-            <span class="muted-tag">6 set · Temel &amp; Şekilli</span>
+            <span class="muted-tag">12 set · Kozmik Kristal, Gerçekçi Staunton &amp; Şekilli</span>
           </div>
           <div class="piece-picker-grid" id="piecePickerGrid"></div>
         </div>
@@ -838,6 +1123,13 @@
                 <button class="seg-btn" data-speed="360">Akıcı</button>
               </div>
             </div>
+            <div class="field-item">
+              <span>Tahta Ses Paketi</span>
+              <div class="segmented full" id="soundPackQuickGroup">
+                <button type="button" class="seg-btn active" data-soundpack="studio">Paket 1 · Stüdyo</button>
+                <button type="button" class="seg-btn" data-soundpack="chesscom">Paket 2 · Chess.com</button>
+              </div>
+            </div>
             <div class="toggle-checks">
               <label class="chk-item">
                 <input type="checkbox" id="prefCoords" checked />
@@ -846,6 +1138,14 @@
               <label class="chk-item">
                 <input type="checkbox" id="prefLegalHints" checked />
                 <span>Geçerli hamle noktalarını göster</span>
+              </label>
+              <label class="chk-item">
+                <input type="checkbox" id="prefPremove" checked />
+                <span>Ön Hamle (Premove) etkin — rakip düşünürken hamle sıraya al</span>
+              </label>
+              <label class="chk-item">
+                <input type="checkbox" id="prefPremoveRightClick" checked />
+                <span>Rakip sırasındayken sağ tık sürükle ile de ön hamle kur</span>
               </label>
             </div>
           </div>
@@ -864,6 +1164,45 @@
         </button>
       </div>
       <div class="modal-body">
+        <div class="card">
+          <div class="card-head">
+            <h3>Tahta Ses Paketi (Efektler)</h3>
+            <span class="muted-tag" id="soundPackBadge">Paket 1 · Stüdyo</span>
+          </div>
+          <p class="hint">
+            Taş oynatma, taş yeme, şah, rok, terfi ve maç başlangıç/bitiş seslerini paket olarak seç.
+          </p>
+          <div class="sound-pack-grid" id="soundPackGrid">
+            <button type="button" class="sound-pack-card active" data-soundpack="studio">
+              <div class="sp-top">
+                <span class="sp-badge">Paket 1</span>
+                <span class="sp-check">Aktif</span>
+              </div>
+              <strong class="sp-title">Stüdyo Klasik</strong>
+              <span class="sp-desc">Mevcut yerleşik sade stüdyo tahta sesleri</span>
+            </button>
+            <button type="button" class="sound-pack-card" data-soundpack="chesscom">
+              <div class="sp-top">
+                <span class="sp-badge">Paket 2</span>
+                <span class="sp-check">Aktif</span>
+              </div>
+              <strong class="sp-title">Chess.com Klasik</strong>
+              <span class="sp-desc">Orijinal taş, rakip, yeme, şah, rok, terfi &amp; maç sesleri</span>
+            </button>
+          </div>
+          <div class="sound-preview-bar" id="soundPreviewBar">
+            <span class="sp-preview-lbl">Dinle:</span>
+            <button type="button" class="btn-xs" data-test-sound="move">Hamle</button>
+            <button type="button" class="btn-xs" data-test-sound="opponent">Rakip</button>
+            <button type="button" class="btn-xs" data-test-sound="capture">Taş Yeme</button>
+            <button type="button" class="btn-xs" data-test-sound="check">Şah</button>
+            <button type="button" class="btn-xs" data-test-sound="castle">Rok</button>
+            <button type="button" class="btn-xs" data-test-sound="promote">Terfi</button>
+            <button type="button" class="btn-xs" data-test-sound="game_start">Başlangıç</button>
+            <button type="button" class="btn-xs" data-test-sound="game_end">Bitiş</button>
+          </div>
+        </div>
+
         <div class="card">
           <div class="card-head">
             <h3>Türkçe Koç Sesi</h3>
@@ -961,9 +1300,11 @@
 
   <div class="toast hidden" id="toast"></div>
 
-  <script src="/pieces.js"></script>
+  <script src="/space_bg.js?v=worlds1"></script>
+  <script src="/emotes.js?v=worlds1"></script>
+  <script src="/pieces.js?v=themes5"></script>
   <script src="/coaches.js?v=sabo2"></script>
   <script src="/opponents.js"></script>
-  <script src="/app.js?v=puzzles2"></script>
+  <script src="/app.js?v=worlds1"></script>
 </body>
 </html>

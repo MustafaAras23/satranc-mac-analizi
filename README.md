@@ -1,7 +1,7 @@
 ---
 title: Satranc Mac Analizi
 emoji: ♟️
-colorFrom: green
+colorFrom: yellow
 colorTo: gray
 sdk: docker
 app_port: 7860
@@ -9,15 +9,25 @@ app_port: 7860
 
 # Stockfish 19 — Satranç Stüdyosu
 
-Türkçe koçluk, kalibreli Elo botları, ünlü Büyükustalar, açılış akademisi ve Stockfish maç analizi sunan minimalist satranç masaüstü/web uygulaması.
+Türkçe canlı sesli koç, kalibreli Elo botları, ünlü Büyükustalar, arkadaşla 1v1 VS odası, hızlı ve kalibreli Stockfish 19 maç incelemesi, Lichess bulmacaları, açılış akademisi, 6 canlı 60fps dünya ve 22 Full-HD fotoğraf arka planı sunan cam efektli satranç stüdyosu.
 
-## Özellikler
-- **VS Arena:** Boltzmann/Softmax tabanlı 15 kalibreli Elo botu (`400–3200 Elo`) ve kendi açılış repertuvarlarına sahip 10 ünlü Büyükusta (Morphy, Capablanca, Tal, Polgár, Karpov, Fischer, Nakamura, Anand, Kasparov, Carlsen).
-- **Stockfish Maç Analizi:** Chess.com / Lichess PGN içe aktarma, hamle sınıflandırma (`Parlak`, `Harika`, `En İyi`, `Kusur`, `Hata`, `Büyük Hata`), Win% doğruluk puanı, değerlendirme grafiği ve taktik tespiti.
-- **Lichess Bulmacaları + Koç:** Lichess açık kaynak (`CC0`) veritabanından seçilmiş `1000–2000 Elo` arası 400 taktik bulmaca, tema ve Elo filtresi, 3 kademeli koç ipucu, sesli Türkçe yönlendirme ve Stockfish analizine aktarım.
-- **Açılış Akademisi:** 20 temel açılış için adım adım Türkçe anlatım ve interaktif pratik modu.
-- **Türkçe Sesli Koç:** `edge-tts` sinirsel Türkçe sesler (`Ahmet` / `Emel`) ve isteğe bağlı yerel GPU **XTTS-v2** ses klonlama sunucusu (`xtts_server.py`).
-- **Minimalist Arayüz:** Katmanlı koyu tema, mat ahşap satranç tahtası, `Inter` + `JetBrains Mono` tipografi.
+## Öne Çıkan Özellikler
+- **VS Arena & Arkadaşla 1v1 VS:**
+  - Boltzmann/Softmax kalibreli **15 Elo botu (`400–3200 Elo`)** ve kendi açılış repertuvarlarına sahip **10 ünlü Büyükusta** (Morphy, Capablanca, Tal, Polgár, Karpov, Fischer, Nakamura, Anand, Kasparov, Carlsen).
+  - **Arkadaşla VS (Aynı Cihaz & Canlı Davet Kodu):** Saat kontrollü, maç boyunca gösterge çubuğu ve koç yorumunu gizleyen adil mod + maç sonu tek tıkla Stockfish analizi.
+  - Sağ tıkla kare işaretleme, taktik ok (L şeklinde at oku dahil) ve **anlık Ön Hamle (Premove)** desteği.
+- **Hızlı & Kalibreli Stockfish 19 Oyun İncelemesi:**
+  - Chess.com / Lichess PGN içe aktarma, **7.982 konumlu Türkçe ECO açılış kitabı (A00–E99)**, sıfırlanmayan Hash ile `~5–20 sn` analiz (`Hızlı`, `Dengeli`, `Derin`, `Ultra` modları).
+  - Expected Points / Win% kalibrasyonlu hamle sınıflandırma (`Parlak !!`, `Çok iyi !`, `En iyi ★`, `Mükemmel ✓`, `İyi`, `Kitap`, `Kusur`, `Hata`, `Kaçırılan hamle ✕`, `Büyük Hata ??`), doğruluk puanı, tahmini Oyun Puanı ve şeffaf cam inceleme karnesi.
+- **Düşük Gecikmeli Canlı Akışlı Türkçe Sesli Koç & Tahta Ses Paketleri:**
+  - Kalıcı bağlantılı canlı akışlı (`edge-tts` MP3 stream) Türkçe sesler (`Ahmet` / `Emel`) + isteğe bağlı yerel GPU **XTTS-v2** canlı PCM akışı (`xtts_server.py`), anında iptal ve önbellek.
+  - **Paket 1 (Stüdyo Klasik)** ve **Paket 2 (Chess.com Klasik)** taş/şah/rok/terfi/maç ses paketleri + önizleme barı.
+- **Lichess Bulmacaları + Açılış Akademisi:**
+  - Lichess `CC0` veritabanından `1000–2000 Elo` arası 400 taktik bulmaca + 20 temel açılış için adım adım Türkçe pratik modu.
+- **Cam Efektli Stüdyo, 28 Arka Plan & 12 Animasyonlu Kral Emojisi:**
+  - **6 Canlı 60 FPS Dünya:** WebGL 3B Dönen Dünya, Meteor Yağmuru, Canlı Tokyo Yağmuru, Canlı Kuzey Işıkları (Aurora), Canlı Kyoto Kiraz Çiçekleri & Fenerler ve Canlı Kar Yağışı.
+  - **22 Full-HD Fotoğraf Arka Planı** (Uzay, Şehirler, Doğa, Salon & Kış), **18 tahta teması** (`Saydam Kristal` dahil), **12 taş seti** (`Kozmik Kristal` dahil), açılır-kapanır yan panel.
+  - **`HE HE HE HA! 😂`** dahil **12 Clash Royale tarzı animasyonlu Kral tepki emojisi**.
 
 ## Yerel Kurulum (Windows / Linux / macOS)
 

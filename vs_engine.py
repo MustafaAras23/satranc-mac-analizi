@@ -15,6 +15,7 @@ import chess
 import chess.engine
 
 from analyzer import CLASSIFICATIONS, ENGINE_PATH, analyze_board_with_engine, classify_move, terminal_eval
+from coach_commentary import build_rich_bot_move_comment, build_rich_vs_opening_comment
 from openings import lookup_position_opening
 from parser import legal_moves_map, san_to_turkish
 from tactics import PIECE_TR_NAME, PIECE_VALUES
@@ -858,43 +859,17 @@ def _describe_bot_move_tr(
     is_castle: bool,
     opening: Optional[Dict[str, str]],
 ) -> str:
-    """Build a fresh, informative Turkish coach callout describing the opponent's move and threats."""
-    name = opp.get("name", "Rakip")
-    to_sq = chess.square_name(move.to_square)
-    moved_piece = board_after.piece_at(move.to_square)
-    p_name = PIECE_TR_NAME.get(moved_piece.piece_type, "Taş") if moved_piece else "Taş"
-
-    if board_after.is_checkmate():
-        return f"{name} {san} ile şah mat yaptı."
-    if board_after.is_check():
-        return f"Dikkat! {name} {san} ile şah çekti — hemen şahını güvenceye al!"
-    if is_castle:
-        side = "kısa rok" if chess.square_file(move.to_square) == 6 else "uzun rok"
-        return f"{name} {side} yaparak şahını güvenceye aldı."
-    if is_cap and cap_piece is not None:
-        cap_tr = PIECE_TR_NAME.get(cap_piece.piece_type, "taş")
-        return f"{name} {san} ile {to_sq} karesindeki {cap_tr.lower()} taşını aldı."
-
-    # Check if the bot's moved piece now directly threatens a valuable player piece!
-    user_color = board_after.turn
-    threatened = None
-    for sq in board_after.attacks(move.to_square):
-        tp = board_after.piece_at(sq)
-        if tp and tp.color == user_color and tp.piece_type != chess.PAWN:
-            val = PIECE_VALUES[tp.piece_type]
-            if threatened is None or val > threatened[0]:
-                threatened = (val, PIECE_TR_NAME[tp.piece_type], chess.square_name(sq))
-
-    if threatened and threatened[0] >= 3:
-        return f"{name} {san} oynadı ve {threatened[2]} karesindeki {threatened[1]} taşına baskı kurdu — dikkat et!"
-
-    if opening and board_after.fullmove_number <= 5:
-        return f"{name} {san} ile karşılık verdi ({opening['name']})."
-
-    center_sqs = {chess.E4, chess.D4, chess.E5, chess.D5, chess.C4, chess.C5, chess.F3, chess.C3, chess.F6, chess.C6}
-    if move.to_square in center_sqs:
-        return f"{name} {san} ile merkezdeki mücadeleyi sürdürüyor."
-    return f"{name} {p_name} taşını {to_sq} karesine ({san}) getirdi."
+    """Build a fresh, conversational Turkish coach callout describing the opponent's move and threats."""
+    return build_rich_bot_move_comment(
+        board_after=board_after,
+        move=move,
+        san=san,
+        opp=opp,
+        is_cap=is_cap,
+        cap_piece=cap_piece,
+        is_castle=is_castle,
+        opening=opening,
+    )
 
 
 def _enhance_player_live_comment(
@@ -906,26 +881,9 @@ def _enhance_player_live_comment(
     opening: Optional[Dict[str, str]],
 ) -> str:
     """Create a rich, non-repetitive dynamic Turkish coaching sentence for live VS play."""
-    cls_key = cls_data["classification"]
-    if cls_key != "book":
+    if cls_data["classification"] != "book":
         return cls_data["comment"]
-
-    # Make opening book moves lively and varied instead of repeating "Açılış teorisi (kitap hamlesi)."
-    moved = board_before.piece_at(move.from_square)
-    to_sq = chess.square_name(move.to_square)
-    op_tag = f" ({opening['name']})" if opening else ""
-
-    if board_before.is_castling(move):
-        return f"Rok yaparak şahını güvenceye aldın ve kaleni oyuna soktun{op_tag}."
-    if moved and moved.piece_type == chess.PAWN and move.to_square in (chess.E4, chess.D4, chess.E5, chess.D5):
-        return f"{san} ile merkeze sağlam bir piyon yerleştirdin{op_tag}!"
-    if moved and moved.piece_type == chess.KNIGHT:
-        return f"Atını {to_sq} karesine geliştirerek merkez kontrolünü güçlendirdin{op_tag}."
-    if moved and moved.piece_type == chess.BISHOP:
-        return f"Filini aktif bir çapraza ({to_sq}) çıkararak güzel gelişim sağladın{op_tag}."
-    if board_before.is_capture(move):
-        return f"{san} ile merkezdeki gerilimi temiz bir alışla çözdün{op_tag}."
-    return f"{san} ile açılış ilkelerine uygun sağlam bir kurulum yaptın{op_tag}."
+    return build_rich_vs_opening_comment(board_before, move, san, opening)
 
 
 def build_live_coach_feedback(

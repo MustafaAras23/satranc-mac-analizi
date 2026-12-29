@@ -1,6 +1,7 @@
 # Python virtual environments & caches
 .venv/
 .venv_xtts/
+.python311/
 __pycache__/
 *.py[cod]
 *$py.class
@@ -10,7 +11,7 @@ history.db
 history.db-journal
 custom_sounds/reference_voice.*
 custom_sounds/sabo_dataset/
-custom_sounds/sabo_xtts_latents.pt
+custom_sounds/*.pt
 custom_sounds/voice_profile.json
 custom_sounds/manifest.json
 custom_sounds/*.wav
@@ -22,6 +23,9 @@ custom_sounds/*.m4a
 # Large local engine binaries (installed automatically via Dockerfile on Linux or placed in engine/ on Windows)
 engine/*.exe
 engine/stockfish*
+
+# Raw ECO source TSV (precompiled data/eco_book_index.json is shipped instead)
+data/eco_openings.tsv
 
 # OS / Editor artifacts
 .DS_Store

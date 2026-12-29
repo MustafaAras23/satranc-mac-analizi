@@ -41,6 +41,7 @@ import torchaudio
 BASE_DIR = Path(__file__).resolve().parent
 CUSTOM_DIR = BASE_DIR / "custom_sounds"
 SABO_LATENTS_PATH = CUSTOM_DIR / "sabo_xtts_latents.pt"
+SABO_FINETUNED_GPT_PATH = CUSTOM_DIR / "sabo_finetuned_gpt.pt"
 SABO_REF_PATH = CUSTOM_DIR / "reference_voice.wav"
 
 
@@ -107,14 +108,40 @@ def _expand_square(m: re.Match[str]) -> str:
 
 def _expand_piece_move(m: re.Match[str]) -> str:
     piece = _PIECE_TR.get(m.group(1), "")
-    capture = " alış " if m.group(2) == "x" else " "
-    sq = f"{_FILE_TR[m.group(3)]} {_RANK_TR[m.group(4)]}"
+    disamb = m.group(2) or ""
+    disamb_sp = ""
+    if disamb:
+        if disamb in _FILE_TR:
+            disamb_sp = f" {_FILE_TR[disamb]}"
+        elif disamb in _RANK_TR:
+            disamb_sp = f" {_RANK_TR[disamb]}"
+    capture = " çarpı " if m.group(3) == "x" else " "
+    sq = f"{_FILE_TR[m.group(4)]} {_RANK_TR[m.group(5)]}"
+    promo = ""
+    if m.group(6):
+        promo_p = _PIECE_TR.get(m.group(6).upper(), "Vezir")
+        promo = f" {promo_p} terfi"
+    suffix = ""
+    if m.group(7) == "#":
+        suffix = " şah mat"
+    elif m.group(7) == "+":
+        suffix = " şah"
+    return f"{piece}{disamb_sp}{capture}{sq}{promo}{suffix}"
+
+
+def _expand_pawn_capture(m: re.Match[str]) -> str:
+    f_from = _FILE_TR[m.group(1)]
+    sq = f"{_FILE_TR[m.group(2)]} {_RANK_TR[m.group(3)]}"
+    promo = ""
+    if m.group(4):
+        promo_p = _PIECE_TR.get(m.group(4).upper(), "Vezir")
+        promo = f" {promo_p} terfi"
     suffix = ""
     if m.group(5) == "#":
         suffix = " şah mat"
     elif m.group(5) == "+":
         suffix = " şah"
-    return f"{piece}{capture}{sq}{suffix}"
+    return f"{f_from} çarpı {sq}{promo}{suffix}"
 
 
 def normalize_turkish_chess_text(text: str) -> str:
@@ -129,13 +156,27 @@ def normalize_turkish_chess_text(text: str) -> str:
     s = re.sub(r"\b(?:O-O-O|0-0-0)\b", "uzun rok", s)
     s = re.sub(r"\b(?:O-O|0-0)\b", "kısa rok", s)
 
-    # Piece moves like Nf3, Af3, Fd5, Ve2+, Şg1, Qxf7#
+    # Piece moves including disambiguation & promotion: Nf3, Nbxd2, Rfe1, Qxf7#, e8=Q+
     s = re.sub(
-        r"\b([NBRQKAFVŞ])(x?)([a-h])([1-8])([+#]?)\b",
+        r"\b([NBRQKAFVŞ])([a-h1-8]?)(x?)([a-h])([1-8])(?:=([QRBNVFA]))?([+#]?)\b",
         _expand_piece_move,
         s,
     )
+    # Pawn captures like exd4, cxd5+, gxf6#
+    s = re.sub(
+        r"\b([a-h])x([a-h])([1-8])(?:=([QRBNVFA]))?([+#]?)\b",
+        _expand_pawn_capture,
+        s,
+    )
+    # Pawn promotions like e8=Q+
+    s = re.sub(
+        r"\b([a-h])([18])=([QRBNVFA])([+#]?)\b",
+        lambda m: f"{_FILE_TR[m.group(1)]} {_RANK_TR[m.group(2)]} {_PIECE_TR.get(m.group(3), 'Vezir')} terfi{' şah mat' if m.group(4) == '#' else ' şah' if m.group(4) == '+' else ''}",
+        s,
+    )
     # Standalone chess squares like e4, f3, d5, h7
+    # Add subtle comma when preceded by "kale" + "e*" to avoid Turkish "kaleye" elision
+    s = re.sub(r"\b([Kk]ale)\s+(e[1-8])\b", r"\1, \2", s)
     s = re.sub(r"\b([a-h])([1-8])\b", _expand_square, s)
 
     # Chess scores & terms
@@ -162,13 +203,18 @@ def normalize_turkish_chess_text(text: str) -> str:
     return s
 
 
-def split_turkish_sentences(text: str, max_chars: int = 200) -> List[str]:
-    """Split text into natural Turkish chunks strictly under XTTS-v2 token limit."""
+def split_turkish_sentences(text: str, max_chars: int = 125) -> List[str]:
+    """Split text into natural single-sentence Turkish chunks matching Sabo's 4-8s training clips.
+
+    Prevents XTTS-v2 GPT attention drift / syllable stuttering on long multi-sentence prompts.
+    Only merges very short exclamations (e.g. 'Valla helal olsun!') with the next sentence
+    when the combined length stays safely under max_chars.
+    """
     raw_parts = [p.strip() for p in re.split(r"(?<=[.!?])\s+", text) if p.strip()]
     chunks: List[str] = []
     for part in raw_parts:
         if len(part) <= max_chars:
-            if chunks and len(chunks[-1]) + 1 + len(part) <= max_chars:
+            if chunks and len(chunks[-1]) < 36 and len(chunks[-1]) + 1 + len(part) <= max_chars:
                 chunks[-1] = f"{chunks[-1]} {part}"
             else:
                 chunks.append(part)
@@ -204,7 +250,7 @@ def apply_cosine_fades(x: np.ndarray, sr: int = 24000, fade_ms: float = 8.0) -> 
     return y
 
 
-def trim_silence(x: np.ndarray, sr: int = 24000, thresh_db: float = -46.0, pad_ms: float = 35.0) -> np.ndarray:
+def trim_silence(x: np.ndarray, sr: int = 24000, thresh_db: float = -52.0, pad_ms: float = 55.0) -> np.ndarray:
     if len(x) < int(sr * 0.1):
         return x
     win = int(sr * 0.01)
@@ -236,10 +282,17 @@ class SaboXTTSEngine:
         self._infer_lock = threading.Lock()
         self._cache_lock = threading.Lock()
         self._audio_cache: OrderedDict[str, bytes] = OrderedDict()
+        self._pcm_cache: OrderedDict[str, bytes] = OrderedDict()
         self._max_cache = max_cache
+        self._req_seq = 0
+        self._req_seq_lock = threading.Lock()
         self._speaker_cache: Dict[str, Tuple[torch.Tensor, torch.Tensor]] = {}
         self._sabo_latents: Optional[Tuple[torch.Tensor, torch.Tensor]] = None
         self._sabo_ref_sig: Optional[Tuple[int, int]] = None
+        self._finetuned = False
+        self._infer_temp = 0.50
+        self._infer_top_p = 0.78
+        self._infer_rep_pen = 5.0
         self._meter = pyln.Meter(24000)
 
     def start_loading_async(self) -> None:
@@ -252,6 +305,21 @@ class SaboXTTSEngine:
 
             tts = TTS("tts_models/multilingual/multi-dataset/xtts_v2").to(self.device)
             self._model = tts.synthesizer.tts_model
+
+            if SABO_FINETUNED_GPT_PATH.is_file():
+                saved_ft = torch.load(str(SABO_FINETUNED_GPT_PATH), map_location="cpu", weights_only=False)
+                gpt_sd = saved_ft.get("gpt_state_dict", saved_ft)
+                gpt_sd_f32 = {k: v.to(torch.float32) for k, v in gpt_sd.items()}
+                if hasattr(self._model.gpt, "gpt_inference"):
+                    del self._model.gpt.gpt_inference
+                if hasattr(self._model.gpt.gpt, "wte"):
+                    del self._model.gpt.gpt.wte
+                self._model.gpt.load_state_dict(gpt_sd_f32, strict=True)
+                self._model.gpt.init_gpt_for_inference(kv_cache=True, use_deepspeed=False)
+                self._model.gpt.to(self.device)
+                self._finetuned = True
+                print(f"[XTTS] Loaded fine-tuned Sabo GPT weights from {SABO_FINETUNED_GPT_PATH.name}", flush=True)
+
             self._model.eval()
 
             if SABO_LATENTS_PATH.is_file():
@@ -260,12 +328,43 @@ class SaboXTTSEngine:
                     saved["gpt_cond_latent"].to(self.device),
                     saved["speaker_embedding"].to(self.device),
                 )
+                meta = saved.get("meta") or {}
+                if "recommended_temperature" in meta:
+                    self._infer_temp = float(meta["recommended_temperature"])
+                if "recommended_top_p" in meta:
+                    self._infer_top_p = float(meta["recommended_top_p"])
+                if "recommended_repetition_penalty" in meta:
+                    self._infer_rep_pen = float(meta["recommended_repetition_penalty"])
                 if SABO_REF_PATH.is_file():
                     st = SABO_REF_PATH.stat()
                     self._sabo_ref_sig = (int(st.st_size), int(st.st_mtime))
                 print(f"[XTTS] Loaded precomputed Sabo latents from {SABO_LATENTS_PATH.name}", flush=True)
 
-            print(f"[XTTS] Ready on {self.device} in {time.time() - t0:.1f}s", flush=True)
+            # Warm full GPT + HiFiGAN CUDA kernels once during startup so the 1st coach sentence starts in ~0.35s
+            if self._sabo_latents is not None:
+                try:
+                    with torch.no_grad():
+                        for _ in self._model.inference_stream(
+                            text="Çok temiz, en iyi hamle bu arada!",
+                            language="tr",
+                            gpt_cond_latent=self._sabo_latents[0],
+                            speaker_embedding=self._sabo_latents[1],
+                            temperature=self._infer_temp,
+                            repetition_penalty=self._infer_rep_pen,
+                            top_k=50,
+                            top_p=self._infer_top_p,
+                            speed=1.0,
+                            stream_chunk_size=24,
+                            overlap_wav_len=1024,
+                            enable_text_splitting=False,
+                        ):
+                            pass
+                    if torch.cuda.is_available():
+                        torch.cuda.synchronize()
+                except Exception:
+                    pass
+
+            print(f"[XTTS] Ready on {self.device} in {time.time() - t0:.1f}s (finetuned={self._finetuned})", flush=True)
         except Exception as exc:
             self._error = str(exc)
             print(f"[XTTS] Load error: {exc}", flush=True)
@@ -274,13 +373,15 @@ class SaboXTTSEngine:
             self._ready.set()
 
     def status(self) -> Dict[str, Any]:
+        spk_label = "Sabo (Fine-Tuned v4 Mega)" if self._finetuned else ("Sabo" if self._sabo_latents is not None else "Custom")
         return {
             "ok": self._error is None,
             "ready": self._ready.is_set() and self._model is not None and self._error is None,
             "loading": self._loading,
             "error": self._error,
             "device": self.device,
-            "speaker": "Sabo" if self._sabo_latents is not None else "Custom",
+            "finetuned": self._finetuned,
+            "speaker": spk_label,
             "cache_size": len(self._audio_cache),
         }
 
@@ -301,7 +402,7 @@ class SaboXTTSEngine:
                     use_sabo = True
 
         if use_sabo and self._sabo_latents is not None:
-            return self._sabo_latents[0], self._sabo_latents[1], "sabo_multi_14"
+            return self._sabo_latents[0], self._sabo_latents[1], "sabo_ft_v4_mega_s24_r5"
 
         p = Path(speaker_wav)
         if not p.is_file():
@@ -326,6 +427,140 @@ class SaboXTTSEngine:
         self._speaker_cache[key] = (gpt_cond_latent, speaker_embedding)
         return gpt_cond_latent, speaker_embedding, key
 
+    def _next_req_id(self) -> int:
+        with self._req_seq_lock:
+            self._req_seq += 1
+            return self._req_seq
+
+    def _is_stale(self, req_id: int) -> bool:
+        return req_id != self._req_seq
+
+    def stream_pcm16(
+        self,
+        text: str,
+        speaker_wav: str = "",
+        language: str = "tr",
+        speed: float = 1.0,
+        cancel_stale: bool = True,
+    ):
+        """Yield 24kHz mono signed-int16 PCM chunks in ~370ms TTFB with instant cancellation."""
+        if not self._ready.is_set():
+            raise TimeoutError("XTTS-v2 modeli henüz yükleniyor.")
+        if self._error or self._model is None:
+            raise RuntimeError(f"XTTS-v2 başlatılamadı: {self._error}")
+
+        clean_text = normalize_turkish_chess_text(text)
+        if not clean_text:
+            raise ValueError("Seslendirilecek metin boş.")
+        if len(clean_text) > 700:
+            clean_text = clean_text[:700]
+
+        # Always synthesize streaming XTTS at native speed=1.0 so Coqui's inference_stream
+        # never triggers per-chunk F.interpolate sample-shift stuttering!
+        stream_speed = 1.0
+        lang = (language or "tr").strip().lower()[:2]
+        req_id = self._next_req_id() if cancel_stale else -1
+
+        # Fast path: check PCM cache before acquiring GPU inference lock
+        gpt_cond_latent, speaker_embedding, spk_key = self._get_latents(speaker_wav)
+        cache_raw = f"{spk_key}|{lang}|{stream_speed:.2f}|{clean_text}".encode("utf-8")
+        cache_id = hashlib.sha1(cache_raw).hexdigest()
+
+        with self._cache_lock:
+            hit = self._pcm_cache.get(cache_id)
+            if hit is not None:
+                self._pcm_cache.move_to_end(cache_id)
+                yield hit
+                return
+
+        with self._infer_lock:
+            if cancel_stale and self._is_stale(req_id):
+                return
+
+            with self._cache_lock:
+                hit = self._pcm_cache.get(cache_id)
+                if hit is not None:
+                    self._pcm_cache.move_to_end(cache_id)
+                    yield hit
+                    return
+
+            chunks = split_turkish_sentences(clean_text, max_chars=135)
+            collected: List[bytes] = []
+            gap_bytes = np.zeros(int(24000 * 0.11), dtype="<i2").tobytes()
+            aborted = False
+
+            def _to_pcm16(arr: np.ndarray, fade_in: bool = False, fade_out: bool = False) -> bytes:
+                y = arr.copy()
+                if fade_in:
+                    fn = min(len(y) // 4, 192)
+                    if fn > 0:
+                        t = np.linspace(0.0, np.pi, fn, dtype=np.float32)
+                        y[:fn] *= 0.5 * (1.0 - np.cos(t))
+                if fade_out:
+                    fn = min(len(y) // 4, 192)
+                    if fn > 0:
+                        t = np.linspace(0.0, np.pi, fn, dtype=np.float32)
+                        y[-fn:] *= 0.5 * (1.0 + np.cos(t))
+                # Gentle soft-limiter prevents digital harsh clipping while matching ~-16 LUFS
+                y = np.tanh(y * 1.06) * 0.92
+                return (np.clip(y, -0.96, 0.96) * 32767.0).astype("<i2").tobytes()
+
+            for s_idx, sentence in enumerate(chunks):
+                if cancel_stale and self._is_stale(req_id):
+                    aborted = True
+                    break
+
+                first_in_sentence = True
+                last_sample = 0.0
+                with torch.inference_mode():
+                    stream_gen = self._model.inference_stream(
+                        text=sentence,
+                        language=lang,
+                        gpt_cond_latent=gpt_cond_latent,
+                        speaker_embedding=speaker_embedding,
+                        temperature=self._infer_temp,
+                        length_penalty=1.0,
+                        repetition_penalty=self._infer_rep_pen,
+                        top_k=50,
+                        top_p=self._infer_top_p,
+                        speed=stream_speed,
+                        stream_chunk_size=24,
+                        overlap_wav_len=1024,
+                        enable_text_splitting=False,
+                    )
+                    for wav_tensor in stream_gen:
+                        if cancel_stale and self._is_stale(req_id):
+                            aborted = True
+                            break
+                        w = wav_tensor.detach().float().cpu().numpy()
+                        if w.size == 0:
+                            continue
+                        pcm_bytes = _to_pcm16(w, fade_in=first_in_sentence, fade_out=False)
+                        first_in_sentence = False
+                        last_sample = float(np.tanh(w[-1] * 1.06) * 0.92)
+                        collected.append(pcm_bytes)
+                        yield pcm_bytes
+
+                if not aborted and abs(last_sample) > 1e-4:
+                    ramp = (last_sample * np.linspace(1.0, 0.0, 96, dtype=np.float32))
+                    ramp_bytes = (np.clip(ramp, -0.96, 0.96) * 32767.0).astype("<i2").tobytes()
+                    collected.append(ramp_bytes)
+                    yield ramp_bytes
+
+                if aborted:
+                    break
+                if s_idx + 1 < len(chunks):
+                    collected.append(gap_bytes)
+                    yield gap_bytes
+
+            if not aborted and collected:
+                full_pcm = b"".join(collected)
+                with self._cache_lock:
+                    self._pcm_cache[cache_id] = full_pcm
+                    self._pcm_cache.move_to_end(cache_id)
+                    while len(self._pcm_cache) > self._max_cache:
+                        self._pcm_cache.popitem(last=False)
+
     def synthesize_wav(
         self,
         text: str,
@@ -333,9 +568,9 @@ class SaboXTTSEngine:
         language: str = "tr",
         speed: float = 1.0,
     ) -> bytes:
-        # Wait up to 30s if still loading on initial cold boot
-        if not self._ready.wait(timeout=30.0):
-            raise TimeoutError("XTTS-v2 modeli hâlâ yükleniyor.")
+        # Don't stall caller for 30s during cold boot — fail fast so caller can fall back cleanly
+        if not self._ready.is_set():
+            raise TimeoutError("XTTS-v2 modeli henüz yükleniyor.")
         if self._error or self._model is None:
             raise RuntimeError(f"XTTS-v2 başlatılamadı: {self._error}")
 
@@ -359,7 +594,7 @@ class SaboXTTSEngine:
                     self._audio_cache.move_to_end(cache_id)
                     return hit
 
-            chunks = split_turkish_sentences(clean_text, max_chars=200)
+            chunks = split_turkish_sentences(clean_text, max_chars=125)
             wav_parts: List[np.ndarray] = []
             gap = np.zeros(int(24000 * 0.11), dtype=np.float32)
 
@@ -370,11 +605,11 @@ class SaboXTTSEngine:
                         language=lang,
                         gpt_cond_latent=gpt_cond_latent,
                         speaker_embedding=speaker_embedding,
-                        temperature=0.65,
+                        temperature=self._infer_temp,
                         length_penalty=1.0,
-                        repetition_penalty=5.0,
+                        repetition_penalty=self._infer_rep_pen,
                         top_k=50,
-                        top_p=0.85,
+                        top_p=self._infer_top_p,
                         speed=speed,
                         enable_text_splitting=False,
                     )
@@ -449,6 +684,57 @@ class XTTSRequestHandler(BaseHTTPRequestHandler):
             self._send_json({"ok": True, "stopping": True})
             if server_ref is not None:
                 threading.Thread(target=server_ref.shutdown, daemon=True).start()
+            return
+
+        if self.path.startswith("/tts_stream"):
+            try:
+                length = int(self.headers.get("Content-Length", "0"))
+                raw = self.rfile.read(length) if length > 0 else b"{}"
+                data = json.loads(raw.decode("utf-8"))
+                text = data.get("text", "")
+                speaker_wav = data.get("speaker_wav", "")
+                language = data.get("language", "tr")
+                speed = float(data.get("speed", 1.0))
+                cancel_stale = bool(data.get("cancel_stale", True))
+
+                gen = engine.stream_pcm16(
+                    text=text,
+                    speaker_wav=speaker_wav,
+                    language=language,
+                    speed=speed,
+                    cancel_stale=cancel_stale,
+                )
+                first_chunk = next(gen, None)
+                if first_chunk is None:
+                    self._send_json({"ok": False, "error": "İstek iptal edildi"}, status=499)
+                    return
+
+                self.send_response(HTTPStatus.OK)
+                self.send_header("Content-Type", "audio/pcm")
+                self.send_header("Transfer-Encoding", "chunked")
+                self.send_header("Cache-Control", "no-store")
+                self.send_header("X-Sample-Rate", "24000")
+                self.send_header("X-Audio-Format", "pcm16le")
+                self.end_headers()
+
+                def _write_chunk(b: bytes) -> None:
+                    self.wfile.write(f"{len(b):x}\r\n".encode("ascii") + b + b"\r\n")
+                    self.wfile.flush()
+
+                _write_chunk(first_chunk)
+                for chunk in gen:
+                    if chunk:
+                        _write_chunk(chunk)
+                self.wfile.write(b"0\r\n\r\n")
+                self.wfile.flush()
+            except (BrokenPipeError, ConnectionResetError, ConnectionAbortedError):
+                pass
+            except TimeoutError as exc:
+                self._send_json({"ok": False, "error": str(exc)}, status=503)
+            except ValueError as exc:
+                self._send_json({"ok": False, "error": str(exc)}, status=400)
+            except Exception as exc:
+                self._send_json({"ok": False, "error": f"XTTS akış hatası: {exc}"}, status=500)
             return
 
         if self.path.startswith("/tts_to_audio"):

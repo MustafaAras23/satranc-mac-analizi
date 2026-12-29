@@ -23,27 +23,77 @@
   const PIECE_UNICODE_B = { q: "♛", r: "♜", b: "♝", n: "♞", p: "♟" };
 
   const CLASS_ORDER = [
-    { key: "brilliant", label: "Parlak", symbol: "!!", color: "#22d3ee" },
-    { key: "great", label: "Harika", symbol: "!", color: "#38bdf8" },
-    { key: "best", label: "En İyi", symbol: "★", color: "#22c55e" },
-    { key: "book", label: "Kitap", symbol: "📖", color: "#c084fc" },
-    { key: "excellent", label: "Mükemmel", symbol: "✓", color: "#4ade80" },
-    { key: "good", label: "İyi", symbol: "•", color: "#86efac" },
-    { key: "inaccuracy", label: "Kusur", symbol: "?!", color: "#facc15" },
-    { key: "mistake", label: "Hata", symbol: "?", color: "#fb923c" },
-    { key: "blunder", label: "Büyük Hata", symbol: "??", color: "#ef4444" },
+    { key: "brilliant", label: "Parlak", symbol: "!!", color: "#22d3ee", primary: false },
+    { key: "great", label: "Çok iyi", symbol: "!", color: "#38bdf8", primary: true },
+    { key: "best", label: "En iyi", symbol: "★", color: "#22c55e", primary: true },
+    { key: "excellent", label: "Mükemmel", symbol: "✓", color: "#4ade80", primary: true },
+    { key: "good", label: "İyi", symbol: "•", color: "#86efac", primary: false },
+    { key: "book", label: "Kitap", symbol: "📖", color: "#c084fc", primary: false },
+    { key: "inaccuracy", label: "Kusur", symbol: "?!", color: "#facc15", primary: false },
+    { key: "mistake", label: "Hata", symbol: "?", color: "#fb923c", primary: true },
+    { key: "miss", label: "Kaçırılan hamle", symbol: "✕", color: "#f43f5e", primary: true },
+    { key: "blunder", label: "Büyük Hata", symbol: "??", color: "#ef4444", primary: true },
+  ];
+
+  const STUDIO_BACKDROPS = [
+    // ✦ Canlı Dinamik Dünyalar (6 Farklı 60fps Canlı Sahne: Uzay, Meteor, Yağmur, Aurora, Sakura, Kar)
+    { id: "bg-live-earth", cat: "live", catLabel: "✦ Canlı Uzay", name: "Canlı Uzay · Dönen Dünya", isPhoto: false, isLive: true, preview: "url('/wallpapers/earth_night.jpg')" },
+    { id: "bg-live-meteors", cat: "live", catLabel: "✦ Canlı Uzay", name: "Meteor Yağmuru · Yörünge", isPhoto: false, isLive: true, preview: "url('/wallpapers/earth_horizon.jpg')" },
+    { id: "bg-live-rain", cat: "live", catLabel: "✦ Canlı Şehir", name: "Canlı Yağmur · Tokyo Camı", isPhoto: true, isLive: true, preview: "url('/wallpapers/city_tokyo.jpg')" },
+    { id: "bg-live-aurora", cat: "live", catLabel: "✦ Canlı Doğa", name: "Canlı Kuzey Işıkları (Aurora)", isPhoto: true, isLive: true, preview: "url('/wallpapers/earth_aurora.jpg')" },
+    { id: "bg-live-sakura", cat: "live", catLabel: "✦ Canlı Japonya", name: "Canlı Kiraz Çiçekleri & Fener", isPhoto: true, isLive: true, preview: "url('/wallpapers/nature_sakura.jpg')" },
+    { id: "bg-live-snow", cat: "live", catLabel: "✦ Canlı Kış", name: "Canlı Kar Yağışı · Alpler", isPhoto: true, isLive: true, preview: "url('/wallpapers/lounge_cabin.jpg')" },
+
+    // Uzay & Dünya (Full-HD Uzay ve Yörünge Fotoğrafları)
+    { id: "bg-earth-horizon", cat: "earth", catLabel: "Uzay", name: "Yörünge Gün Doğumu", isPhoto: true, preview: "url('/wallpapers/earth_horizon.jpg')" },
+    { id: "bg-earth-night", cat: "earth", catLabel: "Uzay", name: "Gece Işıkları (Uzay)", isPhoto: true, preview: "url('/wallpapers/earth_night.jpg')" },
+    { id: "bg-space-saturn", cat: "earth", catLabel: "Uzay", name: "Satürn Halkaları", isPhoto: true, preview: "url('/wallpapers/space_saturn.jpg')" },
+    { id: "bg-space-nebula", cat: "earth", catLabel: "Uzay", name: "Carina Bulutsusu (Webb)", isPhoto: true, preview: "url('/wallpapers/space_nebula.jpg')" },
+    { id: "bg-earth-aurora", cat: "earth", catLabel: "Dünya", name: "Kuzey Işıkları (Fiyort)", isPhoto: true, preview: "url('/wallpapers/earth_aurora.jpg')" },
+
+    // Şehirler (Full-HD Gece & Yağmur Şehir Manzaraları)
+    { id: "bg-city-rain", cat: "city", catLabel: "Şehir", name: "Yağmurlu Gece Caddesi", isPhoto: true, preview: "url('/wallpapers/city_rain.jpg')" },
+    { id: "bg-city-tokyo", cat: "city", catLabel: "Şehir", name: "Tokyo Neon Yağmur", isPhoto: true, preview: "url('/wallpapers/city_tokyo.jpg')" },
+    { id: "bg-city-paris", cat: "city", catLabel: "Şehir", name: "Paris · Yağmurlu Gece", isPhoto: true, preview: "url('/wallpapers/city_paris.jpg')" },
+    { id: "bg-city-istanbul", cat: "city", catLabel: "Şehir", name: "İstanbul Boğazı", isPhoto: true, preview: "url('/wallpapers/city_istanbul.jpg')" },
+    { id: "bg-city-london", cat: "city", catLabel: "Şehir", name: "Londra · Karlı Köprü", isPhoto: true, preview: "url('/wallpapers/city_london.jpg')" },
+    { id: "bg-city-skyline", cat: "city", catLabel: "Şehir", name: "Alacakaranlık Gökdelenler", isPhoto: true, preview: "url('/wallpapers/city_skyline.jpg')" },
+
+    // Doğa & Manzara (Full-HD Fotoğraflar)
+    { id: "bg-nature-alps", cat: "nature", catLabel: "Doğa", name: "İsviçre Alpleri · Göl", isPhoto: true, preview: "url('/wallpapers/nature_alps.jpg')" },
+    { id: "bg-nature-sakura", cat: "nature", catLabel: "Doğa", name: "Kyoto Kiraz Çiçekleri", isPhoto: true, preview: "url('/wallpapers/nature_sakura.jpg')" },
+    { id: "bg-nature-fjord", cat: "nature", catLabel: "Doğa", name: "Norveç Fiyortları · Sis", isPhoto: true, preview: "url('/wallpapers/nature_fjord.jpg')" },
+    { id: "bg-nature-desert", cat: "nature", catLabel: "Doğa", name: "Sahra · Samanyolu Çölü", isPhoto: true, preview: "url('/wallpapers/nature_desert.jpg')" },
+    { id: "bg-nature-waterfall", cat: "nature", catLabel: "Doğa", name: "İzlanda Bazalt Şelalesi", isPhoto: true, preview: "url('/wallpapers/nature_waterfall.jpg')" },
+    { id: "bg-nature-volcano", cat: "nature", catLabel: "Doğa", name: "Ateş & Lav · Yanardağ", isPhoto: true, preview: "url('/wallpapers/nature_volcano.jpg')" },
+    { id: "bg-ocean-stars", cat: "nature", catLabel: "Doğa", name: "Yıldızlı Gece Ufku", isPhoto: true, preview: "url('/wallpapers/ocean_biolum.jpg')" },
+    { id: "bg-nature-forest", cat: "nature", catLabel: "Doğa", name: "Sisli Çam Ormanı", isPhoto: true, preview: "url('/wallpapers/nature_forest.jpg')" },
+    { id: "bg-nature-valley", cat: "nature", catLabel: "Doğa", name: "Sisli Dağ Vadisi", isPhoto: true, preview: "url('/wallpapers/nature_valley.jpg')" },
+
+    // Salon & Kış (Full-HD Mimari & Kış Fotoğrafları)
+    { id: "bg-lounge-library", cat: "lounge", catLabel: "Salon", name: "Kraliyet Kütüphanesi", isPhoto: true, preview: "url('/wallpapers/lounge_library.jpg')" },
+    { id: "bg-lounge-cabin", cat: "lounge", catLabel: "Kış", name: "Karlı Alpler & Orman", isPhoto: true, preview: "url('/wallpapers/lounge_cabin.jpg')" },
   ];
 
   const BOARD_THEMES = [
-    { id: "theme-vintage", name: "Turkuaz & Ahşap", badge: "Özel", light: "#f3dac0", dark: "#5e8286", frame: "#3a2417" },
-    { id: "theme-marquetry", name: "Mozaik & Sedef Kakma", badge: "Şekilli ✨", light: "#f0d29c", dark: "#783f1c", frame: "#d4a44c" },
-    { id: "theme-royal-marble", name: "Kraliyet Mermer", badge: "Şekilli ✨", light: "#f1f0ec", dark: "#25544d", frame: "#d4af37" },
-    { id: "theme-green", name: "Turnuva Yeşili", badge: "Temel", light: "#ebecd0", dark: "#739552", frame: "#4a6332" },
-    { id: "theme-wood", name: "Klasik Ceviz", badge: "Temel", light: "#f0d9b5", dark: "#b58863", frame: "#7d5a3c" },
-    { id: "theme-walnut", name: "Koyu Maun", badge: "Temel", light: "#e8cfa8", dark: "#7d4e2d", frame: "#4a2712" },
-    { id: "theme-slate", name: "Gece Mavisi", badge: "Temel", light: "#dee3e6", dark: "#6f8799", frame: "#3d5161" },
-    { id: "theme-purple", name: "Mor Kadife", badge: "Temel", light: "#e9e3f5", dark: "#765898", frame: "#4a3366" },
-    { id: "theme-neon", name: "Neon Siber", badge: "Şekilli ✨", light: "#242b42", dark: "#121626", frame: "#22d3ee" },
+    { id: "theme-transparent-glass", name: "Saydam Kristal", badge: "Saydam Cam", light: "rgba(216,238,255,0.45)", dark: "rgba(10,20,38,0.72)", frame: "#7dd3fc" },
+    { id: "theme-oak-club", name: "FIDE Şimşir & Gül", badge: "Gerçekçi Ahşap", light: "#edd6b0", dark: "#9c623d", frame: "#4b2d1b" },
+    { id: "theme-tournament-pro", name: "Ustalar Yeşili", badge: "Turnuva", light: "#eeeed2", dark: "#5c8248", frame: "#3b572d" },
+    { id: "theme-carrara", name: "Carrara & Zümrüt", badge: "Mermer", light: "#f2f4f5", dark: "#326359", frame: "#d4af37" },
+    { id: "theme-obsidian-slate", name: "Antrasit Kayrak", badge: "Doğal Taş", light: "#cfd7e0", dark: "#4c5868", frame: "#334155" },
+    { id: "theme-ocean-ice", name: "Buzul & Okyanus", badge: "Modern", light: "#dce9f2", dark: "#3f6a86", frame: "#1d3a4e" },
+    { id: "theme-royal-burgundy", name: "Bordo Salon", badge: "Klasik", light: "#efe2cf", dark: "#7b3540", frame: "#4f1d27" },
+    { id: "theme-olive-wood", name: "Akdeniz Zeytin", badge: "Gerçekçi Ahşap", light: "#e4d4b4", dark: "#7d623f", frame: "#4a3822" },
+    { id: "theme-sandstone", name: "Kumtaşı & Terrakota", badge: "Doğal Taş", light: "#f0dfc4", dark: "#b36b49", frame: "#6e3d28" },
+    { id: "theme-wood", name: "Klasik Ceviz", badge: "Ahşap", light: "#e5d2b0", dark: "#a67b5b", frame: "#7d5a3c" },
+    { id: "theme-walnut", name: "Koyu Maun", badge: "Ahşap", light: "#e3cba5", dark: "#7e5233", frame: "#4a2712" },
+    { id: "theme-vintage", name: "Turkuaz & Ahşap", badge: "Özel", light: "#f1d9be", dark: "#5e8286", frame: "#432c1d" },
+    { id: "theme-marquetry", name: "Mozaik & Kakma", badge: "Şekilli", light: "#edd29d", dark: "#7d431e", frame: "#d4a44c" },
+    { id: "theme-royal-marble", name: "Kraliyet Mermer", badge: "Şekilli", light: "#ecece8", dark: "#28574f", frame: "#d4af37" },
+    { id: "theme-green", name: "Klasik Yeşil", badge: "Temel", light: "#e8ebd0", dark: "#749454", frame: "#4a6332" },
+    { id: "theme-slate", name: "Gece Mavisi", badge: "Temel", light: "#dce2e6", dark: "#6b8090", frame: "#3d5161" },
+    { id: "theme-purple", name: "Mor Kadife", badge: "Temel", light: "#e5e0f0", dark: "#745b91", frame: "#4a3366" },
+    { id: "theme-neon", name: "Neon Siber", badge: "Şekilli", light: "#2d374c", dark: "#181e2c", frame: "#22d3ee" },
   ];
 
   const state = {
@@ -51,21 +101,27 @@
     flipped: false,
     showArrows: true,
     soundOn: true,
+    soundPack: "studio", // "studio" (Paket 1 — Mevcut) | "chesscom" (Paket 2 — Chess.com)
     voiceCoachOn: false,
-    boardTheme: "theme-vintage",
-    pieceSet: "vintage",
+    studioBackdrop: "bg-live-earth",
+    backdropCategory: "all",
+    boardTheme: "theme-oak-club",
+    pieceSet: "staunton_pro",
     coachId: "sabo",
     animSpeedMs: 220,
     showCoords: true,
     showLegalHints: true,
+    premoveEnabled: true,
+    premoveRightClick: true,
     voiceId: "custom_profile",
     voiceStyle: "energetic",
-    voiceRate: 8,
+    voiceRate: 0,
     voicePitch: 0,
     neuralTtsReady: true,
     customSounds: {}, // slot -> {url, original_name}
     activeView: "vs", // "vs" | "analysis" | "puzzles" | "openings" | "history"
     activeTab: "input", // analysis subtab: "input" | "analysis" | "summary"
+    sidePanelOpen: true,
     filter: "all", // "all" | "errors" | "critical"
     importPlatform: "chesscom",
     currentSource: "manual",
@@ -84,7 +140,7 @@
 
     // VS Match Arena state
     vsOpponents: { bots: [], grandmasters: [] },
-    vsSubTab: "bots", // "bots" | "gm"
+    vsSubTab: "bots", // "bots" | "gm" | "friend"
     vsPreferredColor: "white", // "white" | "black" | "random"
     vsBotSpeed: "normal", // "fast" | "normal" | "calm" | "slow"
     vsMatchSeq: 0,
@@ -99,6 +155,38 @@
     vsHintArrow: null,
     vsBeaten: {},
     voiceProfile: null,
+
+    // Friend 1v1 VS (Arkadaşla VS — Strict Blind Mode: NO eval bar, NO move commentary until post-game review!)
+    pvpActive: false,
+    pvpMode: "local", // "local" | "room"
+    pvpHostColor: "white",
+    pvpFen: START_FEN,
+    pvpMoves: [], // [{move_number, color, san, tr_san, uci, from, to, is_capture, is_castling, is_check, is_checkmate, fen_after}]
+    pvpWhiteName: "Oyuncu 1",
+    pvpBlackName: "Oyuncu 2",
+    pvpAutoFlip: false,
+    pvpTimeControl: "none",
+    pvpHasClock: false,
+    pvpBaseMs: 0,
+    pvpIncMs: 0,
+    pvpWhiteMs: 0,
+    pvpBlackMs: 0,
+    pvpClockStarted: false,
+    pvpLastTickAt: 0,
+    pvpClockTimer: null,
+    pvpGameOver: false,
+    pvpResult: "*",
+    pvpTermination: "",
+    pvpRoomCode: "",
+    pvpRoomToken: "",
+    pvpMyColor: null,
+    pvpRoomStatus: "idle", // "idle" | "waiting" | "playing" | "finished"
+    pvpRoomVersion: 0,
+    pvpPollTimer: null,
+    pvpNetInfo: null,
+    pvpDrawOfferBy: null,
+    pvpRematchVotes: [],
+    pvpBusy: false,
 
     // Lichess CC0 Puzzles with Coach state
     puzzleActive: false,
@@ -122,11 +210,12 @@
     puzzleSolvedCount: 0,
     puzzleSolvedIds: [],
 
-    // Engine & settings
-    depth: 16,
-    timePerMove: 1.4,
-    threads: 6,
-    multipv: 3,
+    // Engine & settings (default Dengeli: d14, 280ms cap, MultiPV 2, warm 256MB hash -> ~10-22s full game)
+    depth: 14,
+    timePerMove: 0.28,
+    threads: 8,
+    multipv: 2,
+    presetLabel: "Dengeli",
     analyzing: false,
     currentJobId: null,
     abortController: null,
@@ -157,6 +246,16 @@
     pendingPromo: null,
     hoverArrow: null,
     autoplayTimer: null,
+
+    // Chess.com-style right-click highlights & tactical arrows (incl. L-shaped Knight arrows)
+    userHighlights: new Map(), // sq -> "red" | "green" | "blue" | "orange"
+    userArrows: [], // [{ from, to, colorKey }]
+    rightDrag: null, // { fromSq, currSq, hlColorKey, arrowColorKey, isPremoveCandidate }
+
+    // Instant Premove (Ön Hamle) queue & optimistic VS move rendering
+    premoveQueue: [], // [{ from, to, promotion }]
+    premoveSelectedSq: null,
+    vsOptimisticMove: null, // { from, to, uci, promotion } while /api/vs/player-move evaluates
   };
 
   // DOM refs
@@ -168,6 +267,9 @@
     headerCoachChip: $("headerCoachChip"),
     headerCoachAv: $("headerCoachAv"),
     headerCoachLabel: $("headerCoachLabel"),
+    sidePanelToggleBtn: $("sidePanelToggleBtn"),
+    sidePanelToggleLabel: $("sidePanelToggleLabel"),
+    sidePanelEdgeBtn: $("sidePanelEdgeBtn"),
     soundIconOn: $("soundIconOn"),
     soundIconOff: $("soundIconOff"),
     chessboard: $("chessboard"),
@@ -183,11 +285,13 @@
     topPlayerName: $("topPlayerName"),
     topEloPill: $("topEloPill"),
     topCaptured: $("topCaptured"),
+    topClockBadge: $("topClockBadge"),
     topAccBadge: $("topAccBadge"),
     bottomColorDot: $("bottomColorDot"),
     bottomPlayerName: $("bottomPlayerName"),
     bottomEloPill: $("bottomEloPill"),
     bottomCaptured: $("bottomCaptured"),
+    bottomClockBadge: $("bottomClockBadge"),
     bottomAccBadge: $("bottomAccBadge"),
     promoModal: $("promoModal"),
     promoChoices: $("promoChoices"),
@@ -232,14 +336,23 @@
     summaryEmpty: $("summaryEmpty"),
     summaryContent: $("summaryContent"),
     summaryElapsed: $("summaryElapsed"),
-    ringWhite: $("ringWhite"),
-    ringBlack: $("ringBlack"),
+    grCoachAv: $("grCoachAv"),
+    grCoachVerdict: $("grCoachVerdict"),
+    summaryEvalChart: $("summaryEvalChart"),
+    summaryEvalChartWrap: $("summaryEvalChartWrap"),
+    grWhiteTile: $("grWhiteTile"),
+    grBlackTile: $("grBlackTile"),
     summaryAccWhite: $("summaryAccWhite"),
     summaryAccBlack: $("summaryAccBlack"),
     summaryNameWhite: $("summaryNameWhite"),
     summaryNameBlack: $("summaryNameBlack"),
     summaryAcplWhite: $("summaryAcplWhite"),
     summaryAcplBlack: $("summaryAcplBlack"),
+    summaryPerfWhite: $("summaryPerfWhite"),
+    summaryPerfBlack: $("summaryPerfBlack"),
+    grExpandBtn: $("grExpandBtn"),
+    grAcplStrip: $("grAcplStrip"),
+    grStartReviewBtn: $("grStartReviewBtn"),
     breakdownTable: $("breakdownTable"),
     momentsList: $("momentsList"),
     toast: $("toast"),
@@ -252,10 +365,13 @@
     customizeModal: $("customizeModal"),
     customizeModalClose: $("customizeModalClose"),
     coachPickerGrid: $("coachPickerGrid"),
+    backdropPickerGrid: $("backdropPickerGrid"),
     boardPickerGrid: $("boardPickerGrid"),
     piecePickerGrid: $("piecePickerGrid"),
     prefCoords: $("prefCoords"),
     prefLegalHints: $("prefLegalHints"),
+    prefPremove: $("prefPremove"),
+    prefPremoveRightClick: $("prefPremoveRightClick"),
     stageCoachAvatar: $("stageCoachAvatar"),
     stageCoachName: $("stageCoachName"),
     stageSpeechBubble: $("stageSpeechBubble"),
@@ -263,6 +379,10 @@
     stageSpeechText: $("stageSpeechText"),
     stageSpeakBtn: $("stageSpeakBtn"),
     coachAvatarBtn: $("coachAvatarBtn"),
+    coachEmotePopup: $("coachEmotePopup"),
+    coachEmoteBtn: $("coachEmoteBtn"),
+    coachEmoteTray: $("coachEmoteTray"),
+    brandLogoBtn: $("brandLogoBtn"),
     openingsCatalog: $("openingsCatalog"),
     openingSearch: $("openingSearch"),
     openingsList: $("openingsList"),
@@ -278,9 +398,40 @@
     lessonIdeasList: $("lessonIdeasList"),
     lessonTrapTip: $("lessonTrapTip"),
     vsLobby: $("vsLobby"),
+    vsBotSettingsGrid: $("vsBotSettingsGrid"),
     vsGmList: $("vsGmList"),
     vsBotGrid: $("vsBotGrid"),
+    vsFriendPane: $("vsFriendPane"),
     vsMatchView: $("vsMatchView"),
+    pvpLocalForm: $("pvpLocalForm"),
+    pvpRoomForm: $("pvpRoomForm"),
+    pvpLobbyError: $("pvpLobbyError"),
+    pvpWhiteName: $("pvpWhiteName"),
+    pvpBlackName: $("pvpBlackName"),
+    pvpLocalTime: $("pvpLocalTime"),
+    pvpAutoFlip: $("pvpAutoFlip"),
+    pvpHostName: $("pvpHostName"),
+    pvpRoomTime: $("pvpRoomTime"),
+    pvpGuestName: $("pvpGuestName"),
+    pvpJoinCodeInput: $("pvpJoinCodeInput"),
+    pvpMatchView: $("pvpMatchView"),
+    pvpMatchupTitle: $("pvpMatchupTitle"),
+    pvpModeBadge: $("pvpModeBadge"),
+    pvpStatusText: $("pvpStatusText"),
+    pvpWaitingBox: $("pvpWaitingBox"),
+    pvpRoomCodeDisplay: $("pvpRoomCodeDisplay"),
+    pvpLanLinkRow: $("pvpLanLinkRow"),
+    pvpLanLinkText: $("pvpLanLinkText"),
+    pvpDrawOfferBanner: $("pvpDrawOfferBanner"),
+    pvpDrawOfferText: $("pvpDrawOfferText"),
+    pvpResultBanner: $("pvpResultBanner"),
+    pvpResultTitle: $("pvpResultTitle"),
+    pvpReviewBtn: $("pvpReviewBtn"),
+    pvpRematchBtn: $("pvpRematchBtn"),
+    pvpUndoBtn: $("pvpUndoBtn"),
+    pvpDrawBtn: $("pvpDrawBtn"),
+    pvpResignBtn: $("pvpResignBtn"),
+    pvpMovesWrap: $("pvpMovesWrap"),
     vsActiveAvatar: $("vsActiveAvatar"),
     vsActiveName: $("vsActiveName"),
     vsActiveElo: $("vsActiveElo"),
@@ -346,46 +497,184 @@
     puzzleSolvedCounter: $("puzzleSolvedCounter"),
   };
 
-  // --- Lightweight Web Audio Synthesized Chess Sounds ---
+  // --- Board Sound Packs: Paket 1 (Stüdyo Sentez) & Paket 2 (Chess.com Klasik MP3) ---
+  const SOUND_PACK_META = {
+    studio: { id: "studio", badge: "Paket 1 · Stüdyo", title: "Paket 1 — Stüdyo Klasik" },
+    chesscom: { id: "chesscom", badge: "Paket 2 · Chess.com", title: "Paket 2 — Chess.com Klasik" },
+  };
+  const CHESSCOM_SOUND_URLS = {
+    move: "/sounds/chesscom/move-self.mp3",
+    opponent: "/sounds/chesscom/move-opponent.mp3",
+    capture: "/sounds/chesscom/capture.mp3",
+    check: "/sounds/chesscom/move-check.mp3",
+    castle: "/sounds/chesscom/castle.mp3",
+    promote: "/sounds/chesscom/promote.mp3",
+    game_start: "/sounds/chesscom/game-start.mp3",
+    game_end: "/sounds/chesscom/game-end.mp3",
+    premove: "/sounds/chesscom/premove.mp3",
+    cancel: "/sounds/chesscom/illegal.mp3",
+    illegal: "/sounds/chesscom/illegal.mp3",
+    blunder: "/sounds/chesscom/illegal.mp3",
+    notify: "/sounds/chesscom/notify.mp3",
+  };
   let audioCtx = null;
-  function playSound(type = "move") {
-    if (!state.soundOn) return;
-    try {
-      if (!audioCtx) audioCtx = new (window.AudioContext || window.webkitAudioContext)();
-      if (audioCtx.state === "suspended") audioCtx.resume();
-      const now = audioCtx.currentTime;
-      const osc = audioCtx.createOscillator();
-      const gain = audioCtx.createGain();
-      osc.connect(gain);
-      gain.connect(audioCtx.destination);
+  const chesscomBuffers = {};
+  const chesscomRawCache = {};
+  let chesscomPreloadStarted = false;
 
-      if (type === "capture") {
-        osc.type = "triangle";
-        osc.frequency.setValueAtTime(220, now);
-        osc.frequency.exponentialRampToValueAtTime(95, now + 0.085);
-        gain.gain.setValueAtTime(0.16, now);
-        gain.gain.exponentialRampToValueAtTime(0.001, now + 0.09);
-        osc.start(now);
-        osc.stop(now + 0.095);
-      } else if (type === "check") {
-        osc.type = "sine";
-        osc.frequency.setValueAtTime(620, now);
-        osc.frequency.exponentialRampToValueAtTime(420, now + 0.14);
-        gain.gain.setValueAtTime(0.14, now);
-        gain.gain.exponentialRampToValueAtTime(0.001, now + 0.15);
-        osc.start(now);
-        osc.stop(now + 0.16);
-      } else {
-        osc.type = "sine";
-        osc.frequency.setValueAtTime(320, now);
-        osc.frequency.exponentialRampToValueAtTime(160, now + 0.055);
-        gain.gain.setValueAtTime(0.11, now);
-        gain.gain.exponentialRampToValueAtTime(0.001, now + 0.06);
-        osc.start(now);
-        osc.stop(now + 0.065);
+  function ensureAudioCtx() {
+    if (!audioCtx) audioCtx = new (window.AudioContext || window.webkitAudioContext)();
+    if (audioCtx.state === "suspended") audioCtx.resume().catch(() => {});
+    return audioCtx;
+  }
+
+  function preloadChesscomSounds() {
+    if (chesscomPreloadStarted) return;
+    chesscomPreloadStarted = true;
+    const uniqueUrls = [...new Set(Object.values(CHESSCOM_SOUND_URLS))];
+    uniqueUrls.forEach((url) => {
+      fetch(url)
+        .then((r) => (r.ok ? r.arrayBuffer() : null))
+        .then((ab) => {
+          if (!ab) return;
+          chesscomRawCache[url] = ab;
+          if (audioCtx) {
+            audioCtx.decodeAudioData(ab.slice(0)).then((buf) => {
+              chesscomBuffers[url] = buf;
+            }).catch(() => {});
+          }
+        })
+        .catch(() => {});
+    });
+  }
+
+  function playChesscomClip(type) {
+    const url = CHESSCOM_SOUND_URLS[type] || CHESSCOM_SOUND_URLS.move;
+    try {
+      const ctx = ensureAudioCtx();
+      if (chesscomBuffers[url]) {
+        const src = ctx.createBufferSource();
+        const gain = ctx.createGain();
+        src.buffer = chesscomBuffers[url];
+        gain.gain.value = 0.9;
+        src.connect(gain);
+        gain.connect(ctx.destination);
+        src.start(0);
+        return true;
       }
+      if (chesscomRawCache[url]) {
+        ctx.decodeAudioData(chesscomRawCache[url].slice(0)).then((buf) => {
+          chesscomBuffers[url] = buf;
+          const src = ctx.createBufferSource();
+          const gain = ctx.createGain();
+          src.buffer = buf;
+          gain.gain.value = 0.9;
+          src.connect(gain);
+          gain.connect(ctx.destination);
+          src.start(0);
+        }).catch(() => {
+          const a = new Audio(url);
+          a.volume = 0.9;
+          a.play().catch(() => {});
+        });
+        return true;
+      }
+      const a = new Audio(url);
+      a.volume = 0.9;
+      a.play().catch(() => {});
+      preloadChesscomSounds();
+      return true;
+    } catch {
+      return false;
+    }
+  }
+
+  function playStudioSynthSound(type = "move") {
+    const ctx = ensureAudioCtx();
+    const now = ctx.currentTime;
+    const playBeep = (wave, fStart, fEnd, dur, vol, offset = 0) => {
+      const osc = ctx.createOscillator();
+      const gain = ctx.createGain();
+      osc.connect(gain);
+      gain.connect(ctx.destination);
+      osc.type = wave;
+      osc.frequency.setValueAtTime(fStart, now + offset);
+      osc.frequency.exponentialRampToValueAtTime(fEnd, now + offset + dur);
+      gain.gain.setValueAtTime(vol, now + offset);
+      gain.gain.exponentialRampToValueAtTime(0.001, now + offset + dur + 0.005);
+      osc.start(now + offset);
+      osc.stop(now + offset + dur + 0.01);
+    };
+
+    if (type === "capture") {
+      playBeep("triangle", 220, 95, 0.085, 0.16);
+    } else if (type === "check") {
+      playBeep("sine", 620, 420, 0.14, 0.14);
+    } else if (type === "castle") {
+      playBeep("sine", 320, 165, 0.055, 0.11, 0);
+      playBeep("sine", 290, 150, 0.055, 0.10, 0.068);
+    } else if (type === "promote") {
+      playBeep("sine", 420, 640, 0.10, 0.12, 0);
+      playBeep("sine", 640, 860, 0.11, 0.11, 0.075);
+    } else if (type === "game_start") {
+      playBeep("sine", 360, 520, 0.09, 0.11, 0);
+      playBeep("sine", 520, 660, 0.12, 0.10, 0.085);
+    } else if (type === "game_end") {
+      playBeep("sine", 540, 390, 0.11, 0.12, 0);
+      playBeep("sine", 390, 260, 0.16, 0.11, 0.10);
+    } else if (type === "premove") {
+      playBeep("sine", 480, 340, 0.045, 0.09);
+    } else if (type === "cancel" || type === "illegal" || type === "blunder") {
+      playBeep("triangle", 210, 120, 0.055, 0.08);
+    } else {
+      playBeep("sine", 320, 160, 0.055, 0.11);
+    }
+  }
+
+  function playSound(type = "move", opts = {}) {
+    if (!state.soundOn && !opts.force) return;
+    try {
+      const pack = opts.pack || state.soundPack || "studio";
+      if (pack === "chesscom") {
+        if (playChesscomClip(type)) return;
+      }
+      playStudioSynthSound(type);
     } catch {
       // Ignore audio errors
+    }
+  }
+
+  function classifyMoveSoundType(m, { isOpponent = false } = {}) {
+    if (!m) return isOpponent ? "opponent" : "move";
+    const san = String(m.san || "");
+    const uci = String(m.uci || "");
+    if (m.is_check || m.is_checkmate || san.endsWith("+") || san.endsWith("#")) return "check";
+    if (m.is_castling || san.startsWith("O-O") || san.startsWith("0-0")) return "castle";
+    if (m.promotion || san.includes("=") || uci.length === 5) return "promote";
+    if (m.is_capture || san.includes("x")) return "capture";
+    return isOpponent ? "opponent" : "move";
+  }
+
+  function setSoundPack(packId, { silent = false } = {}) {
+    if (!SOUND_PACK_META[packId]) packId = "studio";
+    state.soundPack = packId;
+    localStorage.setItem("sf_sound_pack", packId);
+    if (packId === "chesscom") preloadChesscomSounds();
+
+    const meta = SOUND_PACK_META[packId];
+    const badge = $("soundPackBadge");
+    if (badge) badge.textContent = meta.badge;
+
+    document.querySelectorAll("#soundPackGrid .sound-pack-card").forEach((btn) => {
+      btn.classList.toggle("active", btn.dataset.soundpack === packId);
+    });
+    document.querySelectorAll("#soundPackQuickGroup .seg-btn").forEach((btn) => {
+      btn.classList.toggle("active", btn.dataset.soundpack === packId);
+    });
+
+    if (!silent) {
+      playSound("move", { force: true, pack: packId });
+      showToast(`Ses paketi: ${meta.title}`);
     }
   }
 
@@ -396,9 +685,17 @@
     showToast._t = setTimeout(() => el.toast.classList.add("hidden"), 2500);
   }
 
-  // --- Neural Turkish Voice Coach + Sequential Speech Queue + Custom Audio Clips ---
+  // --- Low-Latency Streaming Turkish Voice Coach (XTTS PCM Stream + Edge MP3 Stream + Prefetch) ---
   let activeAudioEl = null;
   let activeReactionEl = null;
+  let activeTtsAbort = null;
+  let prefetchAbort = null;
+  let activeMseCleanup = null;
+  let activeWorkletCleanup = null;
+  let pcmWorkletLoadedCtx = null;
+  const activePcmSources = new Set();
+  const ttsClientCache = new Map(); // cacheKey -> { format: "pcm16le"|"mp3", sampleRate, bytes: Uint8Array }
+  const TTS_CLIENT_CACHE_MAX = 80;
   let ttsReqSeq = 0;
   const speechQueue = [];
   let speechBusy = false;
@@ -443,14 +740,18 @@
     }
   }
 
-  function playMoveReactionSound(m) {
+  function playMoveReactionSound(m, opts = {}) {
     if (!state.soundOn) return;
     // Check user's custom uploaded reaction clips by priority!
     if (m?.is_checkmate && playCustomSlot("checkmate")) return;
     if (m?.classification && playCustomSlot(m.classification)) return;
     if (m?.is_check && playCustomSlot("check")) return;
     if (m?.is_capture && playCustomSlot("capture")) return;
-    playSound(m?.is_check ? "check" : m?.is_capture ? "capture" : "move");
+    const soundType = classifyMoveSoundType(m, opts);
+    playSound(soundType);
+    if (m?.is_checkmate && state.soundPack === "chesscom") {
+      setTimeout(() => playSound("game_end"), 155);
+    }
   }
 
   function sanToSpokenTurkish(san) {
@@ -467,7 +768,7 @@
       out += pieceMap[s[0]];
       s = s.slice(1);
     }
-    s = s.replace("x", " alış ");
+    s = s.replace("x", " çarpı ");
     s = s.replace("=Q", " vezire terfi").replace("=V", " vezire terfi");
     s = s.replace("=R", " kaleye terfi").replace("=K", " kaleye terfi");
     s = s.replace("=B", " file terfi").replace("=F", " file terfi");
@@ -485,6 +786,9 @@
       .replace(/\b([NBRQK])([a-h]?[1-8]?x?[a-h][1-8](?:=[QRBN])?[+#]?)/g, (_, p, rest) =>
         sanToSpokenTurkish(p + rest)
       )
+      .replace(/\b([a-h])x([a-h][1-8](?:=[QRBN])?[+#]?)/g, (_, f, rest) =>
+        `${f} çarpı ${sanToSpokenTurkish(rest)}`
+      )
       .replace(/\+([0-9]+)\.([0-9]+)/g, "artı $1 nokta $2")
       .replace(/-([0-9]+)\.([0-9]+)/g, "eksi $1 nokta $2")
       .replace(/\bM(\d+)\b/g, "$1 hamlede mat");
@@ -499,28 +803,87 @@
       return `${m.move_number}. hamle, ${sideText} ${moveSpoken}. ${body}`;
     }
 
-    // Lively Turkish commentator style!
-    const cls = m.classification;
-    let hype = "";
-    if (m.is_checkmate) hype = "Ve şah mat! Harika bir bitiriş!";
-    else if (cls === "brilliant") hype = "Vay be! Tahtayı yakan parlak bir hamle geldi!";
-    else if (cls === "great") hype = "İşte bu! Kritik anda tek doğru hamleyi buldu!";
-    else if (cls === "blunder") hype = "Eyvah! Büyük hata geldi!";
-    else if (cls === "mistake") hype = "Ayy, burada ciddi bir hata var!";
-    else if (cls === "inaccuracy") hype = "Ufak bir kusur.";
-    else if (cls === "best") hype = "Çok temiz, motorun bir numaralı tercihi!";
-    else if (cls === "book") hype = "Kitap gibi açılış hamlesi.";
+    // Natural spoken Turkish commentary (avoid duplicating the move or static hype prefix!)
+    const rawComment = m.comment || "";
+    const alreadyMentionsMove = m.san && rawComment.includes(m.san);
+    if (alreadyMentionsMove) {
+      const leadIns = [
+        `${m.move_number}. hamlede ${sideText} tarafına bakalım.`,
+        `${sideText} hamlesini yaptı.`,
+        `Şimdi ${m.move_number}. hamlede ${sideText} oynuyor.`,
+        "",
+        "",
+      ];
+      const lead = leadIns[(m.ply || 0) % leadIns.length];
+      return lead ? `${lead} ${body}` : body;
+    }
 
-    return `${hype} ${sideText} ${moveSpoken} oynuyor. ${body}`.trim();
+    const introVariants = [
+      `${sideText} ${moveSpoken} oynuyor.`,
+      `${sideText} tarafından ${moveSpoken} geldi.`,
+      `${m.move_number}. hamlede ${sideText} ${moveSpoken} tercih etti.`,
+      `Bakalım, ${sideText} ${moveSpoken} ile devam ediyor.`,
+    ];
+    const intro = introVariants[(m.ply || 0) % introVariants.length];
+    return `${intro} ${body}`.trim();
+  }
+
+  function _ttsCacheKey(text, voiceId, rate, pitch) {
+    return `${voiceId}|${rate}|${pitch}|${text}`;
+  }
+
+  function _ttsCacheSet(key, entry) {
+    if (ttsClientCache.has(key)) ttsClientCache.delete(key);
+    ttsClientCache.set(key, entry);
+    while (ttsClientCache.size > TTS_CLIENT_CACHE_MAX) {
+      const oldest = ttsClientCache.keys().next().value;
+      ttsClientCache.delete(oldest);
+    }
+  }
+
+  function _concatUint8(parts) {
+    let total = 0;
+    for (const p of parts) total += p.length;
+    const out = new Uint8Array(total);
+    let off = 0;
+    for (const p of parts) {
+      out.set(p, off);
+      off += p.length;
+    }
+    return out;
   }
 
   function stopSpeaking() {
     ttsReqSeq++;
     speechQueue.length = 0;
     speechBusy = false;
+    if (activeTtsAbort) {
+      try { activeTtsAbort.abort(); } catch {}
+      activeTtsAbort = null;
+    }
+    if (prefetchAbort) {
+      try { prefetchAbort.abort(); } catch {}
+      prefetchAbort = null;
+    }
+    if (activeWorkletCleanup) {
+      try { activeWorkletCleanup(); } catch {}
+      activeWorkletCleanup = null;
+    }
+    for (const src of activePcmSources) {
+      try { src.onended = null; src.stop(); src.disconnect(); } catch {}
+    }
+    activePcmSources.clear();
+    if (activeMseCleanup) {
+      try { activeMseCleanup(); } catch {}
+      activeMseCleanup = null;
+    }
     if (activeAudioEl) {
-      activeAudioEl.pause();
-      activeAudioEl.currentTime = 0;
+      try {
+        activeAudioEl.onended = null;
+        activeAudioEl.onerror = null;
+        activeAudioEl.pause();
+        activeAudioEl.currentTime = 0;
+      } catch {}
       activeAudioEl = null;
     }
     if ("speechSynthesis" in window) {
@@ -546,6 +909,541 @@
     });
   }
 
+  function prefetchNextQueuedItem(mySeq) {
+    if (mySeq !== ttsReqSeq || speechQueue.length === 0 || !state.neuralTtsReady) return;
+    const next = speechQueue[0];
+    const useVoice = next.voiceId || state.voiceId;
+    if (!useVoice || useVoice === "browser") return;
+    const useRate = next.rate !== undefined ? next.rate : state.voiceRate;
+    const usePitch = next.pitch !== undefined ? next.pitch : state.voicePitch;
+    const key = _ttsCacheKey(next.text, useVoice, useRate, usePitch);
+    if (ttsClientCache.has(key)) return;
+
+    if (prefetchAbort) {
+      try { prefetchAbort.abort(); } catch {}
+    }
+    const ctrl = new AbortController();
+    prefetchAbort = ctrl;
+
+    fetch("/api/tts-stream", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      signal: ctrl.signal,
+      body: JSON.stringify({
+        text: next.text,
+        voice: useVoice,
+        rate: useRate,
+        pitch: usePitch,
+        cancel_stale: false,
+      }),
+    })
+      .then(async (res) => {
+        if (!res.ok || mySeq !== ttsReqSeq) return;
+        const fmt = res.headers.get("X-Audio-Format") || "mp3";
+        const sr = parseInt(res.headers.get("X-Sample-Rate") || "24000", 10);
+        const buf = new Uint8Array(await res.arrayBuffer());
+        if (buf.length > 0 && mySeq === ttsReqSeq) {
+          _ttsCacheSet(key, { format: fmt, sampleRate: sr, bytes: buf });
+        }
+      })
+      .catch(() => {})
+      .finally(() => {
+        if (prefetchAbort === ctrl) prefetchAbort = null;
+      });
+  }
+
+  async function ensurePcmWorklet(ctx) {
+    if (!ctx || !ctx.audioWorklet) return false;
+    if (pcmWorkletLoadedCtx === ctx) return true;
+    const workletCode = `
+      class SmoothPcmStreamProcessor extends AudioWorkletProcessor {
+        constructor(options) {
+          super();
+          const opts = (options && options.processorOptions) || {};
+          this.inRate = opts.inRate || 24000;
+          this.step = this.inRate / sampleRate;
+          this.prebufferSamples = Math.max(2400, Math.round(this.inRate * (opts.prebufferSec || 0.28)));
+          this.rebufferSamples = Math.max(1600, Math.round(this.inRate * 0.16));
+          this.queue = [];
+          this.queuedSamples = 0;
+          this.cur = null;
+          this.curIdx = 0;
+          this.prevSample = 0;
+          this.nextSample = 0;
+          this.hasNext = false;
+          this.frac = 1.0;
+          this.started = false;
+          this.buffering = true;
+          this.eos = false;
+          this.endedPosted = false;
+          this.stopped = false;
+          this.fadeInLeft = 0;
+          this.fadeOutLeft = 0;
+          this.fadeTotal = 96;
+          this.port.onmessage = (e) => {
+            const msg = e.data;
+            if (!msg) return;
+            if (msg.type === "chunk" && msg.data && msg.data.length) {
+              this.queue.push(msg.data);
+              this.queuedSamples += msg.data.length;
+            } else if (msg.type === "eos") {
+              this.eos = true;
+            } else if (msg.type === "stop") {
+              this.stopped = true;
+              this.queue.length = 0;
+              this.queuedSamples = 0;
+              this.cur = null;
+            }
+          };
+        }
+        _popInputSample() {
+          while (!this.cur || this.curIdx >= this.cur.length) {
+            if (this.queue.length === 0) return null;
+            this.cur = this.queue.shift();
+            this.curIdx = 0;
+          }
+          const s = this.cur[this.curIdx++];
+          this.queuedSamples = Math.max(0, this.queuedSamples - 1);
+          return s;
+        }
+        process(inputs, outputs) {
+          const out = outputs[0] && outputs[0][0];
+          if (!out) return !this.stopped;
+          if (this.stopped) {
+            out.fill(0);
+            return false;
+          }
+          if (this.buffering) {
+            const threshold = this.started ? this.rebufferSamples : this.prebufferSamples;
+            if (this.queuedSamples >= threshold || (this.eos && this.queuedSamples > 0)) {
+              this.buffering = false;
+              this.started = true;
+              this.fadeInLeft = this.fadeTotal;
+            } else if (this.eos && this.queuedSamples === 0) {
+              out.fill(0);
+              if (!this.endedPosted) {
+                this.endedPosted = true;
+                this.port.postMessage({ type: "ended" });
+              }
+              return false;
+            } else {
+              out.fill(0);
+              return true;
+            }
+          }
+          for (let i = 0; i < out.length; i++) {
+            while (this.frac >= 1.0) {
+              const s = this._popInputSample();
+              if (s === null) {
+                if (this.eos) {
+                  for (let k = i; k < out.length; k++) out[k] = 0;
+                  if (!this.endedPosted) {
+                    this.endedPosted = true;
+                    this.port.postMessage({ type: "ended" });
+                  }
+                  return false;
+                }
+                // Rare underrun: ramp smoothly to zero and rebuffer cleanly (zero click!)
+                const tail = Math.min(48, out.length - i);
+                for (let k = 0; k < tail; k++) {
+                  out[i + k] = this.prevSample * (1.0 - (k + 1) / tail);
+                }
+                for (let k = i + tail; k < out.length; k++) out[k] = 0;
+                this.prevSample = 0;
+                this.buffering = true;
+                return true;
+              }
+              this.prevSample = this.hasNext ? this.nextSample : s;
+              this.nextSample = s;
+              this.hasNext = true;
+              this.frac -= 1.0;
+            }
+            let val = this.prevSample + (this.nextSample - this.prevSample) * this.frac;
+            if (this.fadeInLeft > 0) {
+              val *= 1.0 - (this.fadeInLeft / this.fadeTotal);
+              this.fadeInLeft--;
+            }
+            out[i] = val;
+            this.frac += this.step;
+          }
+          return true;
+        }
+      }
+      registerProcessor("smooth-pcm-stream", SmoothPcmStreamProcessor);
+    `;
+    try {
+      const blob = new Blob([workletCode], { type: "application/javascript" });
+      const blobUrl = URL.createObjectURL(blob);
+      await ctx.audioWorklet.addModule(blobUrl);
+      URL.revokeObjectURL(blobUrl);
+      pcmWorkletLoadedCtx = ctx;
+      return true;
+    } catch {
+      return false;
+    }
+  }
+
+  function _pcm16ToFloat32(bytes) {
+    const samples = Math.floor(bytes.length / 2);
+    const out = new Float32Array(samples);
+    const dv = new DataView(bytes.buffer, bytes.byteOffset, samples * 2);
+    for (let i = 0; i < samples; i++) out[i] = dv.getInt16(i * 2, true) / 32768.0;
+    return out;
+  }
+
+  async function playPcm16Bytes(pcmBytes, sampleRate, mySeq) {
+    if (mySeq !== ttsReqSeq || pcmBytes.length < 2) return;
+    const ctx = ensureAudioCtx();
+    if (ctx.state === "suspended") {
+      try { await ctx.resume(); } catch {}
+    }
+    if (mySeq !== ttsReqSeq) return;
+    await new Promise((resolve) => {
+      if (mySeq !== ttsReqSeq || pcmBytes.length < 2) return resolve();
+      const f32 = _pcm16ToFloat32(pcmBytes);
+      const audioBuf = ctx.createBuffer(1, f32.length, sampleRate);
+      audioBuf.getChannelData(0).set(f32);
+
+      const src = ctx.createBufferSource();
+      src.buffer = audioBuf;
+      src.connect(ctx.destination);
+      activePcmSources.add(src);
+      prefetchNextQueuedItem(mySeq);
+
+      src.onended = () => {
+        activePcmSources.delete(src);
+        try { src.disconnect(); } catch {}
+        resolve();
+      };
+      src.start(ctx.currentTime + 0.02);
+    });
+  }
+
+  function playMp3Bytes(mp3Bytes, mySeq) {
+    return new Promise((resolve) => {
+      if (mySeq !== ttsReqSeq || !mp3Bytes.length) return resolve();
+      const blob = new Blob([mp3Bytes], { type: "audio/mpeg" });
+      const url = URL.createObjectURL(blob);
+      const audio = new Audio(url);
+      activeAudioEl = audio;
+      prefetchNextQueuedItem(mySeq);
+      const done = () => {
+        URL.revokeObjectURL(url);
+        if (activeAudioEl === audio) activeAudioEl = null;
+        resolve();
+      };
+      audio.onended = done;
+      audio.onerror = done;
+      audio.play().catch(done);
+    });
+  }
+
+  async function streamAndPlayPcm16Worklet(ctx, res, sampleRate, cacheKey, mySeq) {
+    const node = new AudioWorkletNode(ctx, "smooth-pcm-stream", {
+      numberOfInputs: 0,
+      numberOfOutputs: 1,
+      outputChannelCount: [1],
+      processorOptions: { inRate: sampleRate, prebufferSec: 0.45 },
+    });
+    node.connect(ctx.destination);
+
+    let settled = false;
+    let resolveEnded = null;
+    const endedPromise = new Promise((resolve) => { resolveEnded = resolve; });
+
+    const cleanup = () => {
+      if (settled) return;
+      settled = true;
+      if (activeWorkletCleanup === cleanup) activeWorkletCleanup = null;
+      try { node.port.postMessage({ type: "stop" }); } catch {}
+      try { node.disconnect(); } catch {}
+      if (resolveEnded) resolveEnded();
+    };
+    activeWorkletCleanup = cleanup;
+
+    node.port.onmessage = (e) => {
+      if (e.data && e.data.type === "ended") cleanup();
+    };
+
+    const reader = res.body.getReader();
+    const collected = [];
+    let carry = null;
+    let totalSamples = 0;
+
+    try {
+      while (mySeq === ttsReqSeq && !settled) {
+        const { value, done } = await reader.read();
+        if (done) break;
+        if (!value || !value.length) continue;
+        collected.push(value);
+
+        let bytes = value;
+        if (carry !== null) {
+          const merged = new Uint8Array(1 + value.length);
+          merged[0] = carry;
+          merged.set(value, 1);
+          bytes = merged;
+          carry = null;
+        }
+        if (bytes.length % 2 === 1) {
+          carry = bytes[bytes.length - 1];
+          bytes = bytes.subarray(0, bytes.length - 1);
+        }
+        if (bytes.length < 2) continue;
+
+        const f32 = _pcm16ToFloat32(bytes);
+        totalSamples += f32.length;
+        node.port.postMessage({ type: "chunk", data: f32 }, [f32.buffer]);
+      }
+    } finally {
+      try { reader.releaseLock(); } catch {}
+    }
+
+    if (mySeq !== ttsReqSeq || settled) {
+      cleanup();
+      return;
+    }
+
+    node.port.postMessage({ type: "eos" });
+    const fullPcm = _concatUint8(collected);
+    if (fullPcm.length > 0) {
+      _ttsCacheSet(cacheKey, { format: "pcm16le", sampleRate, bytes: fullPcm });
+    }
+    prefetchNextQueuedItem(mySeq);
+
+    const maxWaitMs = Math.max(400, (totalSamples / sampleRate) * 1000 + 2500);
+    await Promise.race([
+      endedPromise,
+      new Promise((r) => setTimeout(() => { cleanup(); r(); }, maxWaitMs)),
+    ]);
+  }
+
+  async function streamAndPlayPcm16(res, sampleRate, cacheKey, mySeq) {
+    const ctx = ensureAudioCtx();
+    if (ctx.state === "suspended") {
+      try { await ctx.resume(); } catch {}
+    }
+    if (mySeq !== ttsReqSeq) return;
+
+    // Primary path (100% seamless dedicated audio-thread ring buffer + continuous resampler!)
+    if (await ensurePcmWorklet(ctx)) {
+      await streamAndPlayPcm16Worklet(ctx, res, sampleRate, cacheKey, mySeq);
+      return;
+    }
+
+    // Fallback for non-secure LAN HTTP contexts: pre-buffered coalesced large blocks + continuous 2x upsample
+    const reader = res.body.getReader();
+    const collected = [];
+    const pendingParts = [];
+    let pendingBytes = 0;
+    let carry = null;
+    let nextTime = 0;
+    let started = false;
+    let lastSource = null;
+    let lastInSample = 0;
+    const PREBUFFER_BYTES = Math.round(sampleRate * 2 * 0.45); // 450 ms jitter cushion
+    const BLOCK_BYTES = Math.round(sampleRate * 2 * 0.45);     // 450 ms smooth blocks
+    const do2xUpsample = ctx.sampleRate === sampleRate * 2;
+
+    const flushPending = () => {
+      if (pendingBytes < 2 || mySeq !== ttsReqSeq) return;
+      const merged = _concatUint8(pendingParts);
+      pendingParts.length = 0;
+      pendingBytes = 0;
+
+      const f32 = _pcm16ToFloat32(merged);
+      if (!f32.length) return;
+
+      let audioBuf;
+      if (do2xUpsample) {
+        audioBuf = ctx.createBuffer(1, f32.length * 2, ctx.sampleRate);
+        const ch = audioBuf.getChannelData(0);
+        let prev = lastInSample;
+        for (let i = 0; i < f32.length; i++) {
+          const cur = f32[i];
+          ch[i * 2] = 0.5 * (prev + cur);
+          ch[i * 2 + 1] = cur;
+          prev = cur;
+        }
+        lastInSample = prev;
+      } else {
+        audioBuf = ctx.createBuffer(1, f32.length, sampleRate);
+        audioBuf.getChannelData(0).set(f32);
+      }
+
+      const src = ctx.createBufferSource();
+      src.buffer = audioBuf;
+      src.connect(ctx.destination);
+      const now = ctx.currentTime;
+      if (!started) {
+        nextTime = now + 0.06;
+        started = true;
+      } else if (nextTime < now + 0.005) {
+        nextTime = now + 0.04;
+      }
+      src.start(nextTime);
+      nextTime += audioBuf.duration;
+      activePcmSources.add(src);
+      src.onended = () => {
+        activePcmSources.delete(src);
+        try { src.disconnect(); } catch {}
+      };
+      lastSource = src;
+    };
+
+    try {
+      while (mySeq === ttsReqSeq) {
+        const { value, done } = await reader.read();
+        if (done) break;
+        if (!value || !value.length) continue;
+        collected.push(value);
+
+        let bytes = value;
+        if (carry !== null) {
+          const merged = new Uint8Array(1 + value.length);
+          merged[0] = carry;
+          merged.set(value, 1);
+          bytes = merged;
+          carry = null;
+        }
+        if (bytes.length % 2 === 1) {
+          carry = bytes[bytes.length - 1];
+          bytes = bytes.subarray(0, bytes.length - 1);
+        }
+        if (bytes.length < 2) continue;
+
+        pendingParts.push(bytes);
+        pendingBytes += bytes.length;
+        const target = started ? BLOCK_BYTES : PREBUFFER_BYTES;
+        if (pendingBytes >= target) {
+          flushPending();
+        }
+      }
+      if (mySeq === ttsReqSeq && pendingBytes >= 2) {
+        flushPending();
+      }
+    } finally {
+      try { reader.releaseLock(); } catch {}
+    }
+
+    if (mySeq !== ttsReqSeq) return;
+
+    const fullPcm = _concatUint8(collected);
+    if (fullPcm.length > 0) {
+      _ttsCacheSet(cacheKey, { format: "pcm16le", sampleRate, bytes: fullPcm });
+    }
+    prefetchNextQueuedItem(mySeq);
+
+    if (lastSource && activePcmSources.has(lastSource)) {
+      await new Promise((resolve) => {
+        const remainingMs = Math.max(0, (nextTime - ctx.currentTime) * 1000) + 150;
+        let finished = false;
+        const finish = () => {
+          if (finished) return;
+          finished = true;
+          clearTimeout(guard);
+          resolve();
+        };
+        const guard = setTimeout(finish, remainingMs);
+        const prevEnd = lastSource.onended;
+        lastSource.onended = () => {
+          if (prevEnd) prevEnd();
+          finish();
+        };
+      });
+    }
+  }
+
+  async function streamAndPlayMp3(res, cacheKey, mySeq) {
+    const canMse = typeof MediaSource !== "undefined" && MediaSource.isTypeSupported("audio/mpeg");
+    if (!canMse || !res.body) {
+      const buf = new Uint8Array(await res.arrayBuffer());
+      if (mySeq !== ttsReqSeq || !buf.length) return;
+      _ttsCacheSet(cacheKey, { format: "mp3", sampleRate: 24000, bytes: buf });
+      await playMp3Bytes(buf, mySeq);
+      return;
+    }
+
+    await new Promise((resolve) => {
+      const ms = new MediaSource();
+      const objUrl = URL.createObjectURL(ms);
+      const audio = new Audio();
+      audio.src = objUrl;
+      activeAudioEl = audio;
+
+      const collected = [];
+      const pending = [];
+      let sb = null;
+      let streamDone = false;
+      let startedPlay = false;
+      let settled = false;
+
+      const cleanup = () => {
+        if (settled) return;
+        settled = true;
+        if (activeMseCleanup === cleanup) activeMseCleanup = null;
+        if (activeAudioEl === audio) activeAudioEl = null;
+        try { audio.pause(); audio.removeAttribute("src"); audio.load(); } catch {}
+        try { URL.revokeObjectURL(objUrl); } catch {}
+        resolve();
+      };
+      activeMseCleanup = cleanup;
+      audio.onended = cleanup;
+      audio.onerror = cleanup;
+
+      const pump = () => {
+        if (settled || !sb || sb.updating) return;
+        if (pending.length > 0) {
+          const nextChunk = pending.shift();
+          try {
+            sb.appendBuffer(nextChunk);
+            if (!startedPlay) {
+              startedPlay = true;
+              audio.play().catch(() => {});
+            }
+          } catch {
+            cleanup();
+          }
+        } else if (streamDone && ms.readyState === "open") {
+          try { ms.endOfStream(); } catch {}
+        }
+      };
+
+      ms.addEventListener("sourceopen", async () => {
+        if (settled || mySeq !== ttsReqSeq) return cleanup();
+        try {
+          sb = ms.addSourceBuffer("audio/mpeg");
+          sb.addEventListener("updateend", pump);
+        } catch {
+          return cleanup();
+        }
+        const reader = res.body.getReader();
+        try {
+          while (mySeq === ttsReqSeq && !settled) {
+            const { value, done } = await reader.read();
+            if (done) break;
+            if (value && value.length) {
+              collected.push(value);
+              pending.push(value);
+              pump();
+            }
+          }
+          streamDone = true;
+          pump();
+          if (mySeq === ttsReqSeq && !settled) {
+            const full = _concatUint8(collected);
+            if (full.length > 0) _ttsCacheSet(cacheKey, { format: "mp3", sampleRate: 24000, bytes: full });
+            prefetchNextQueuedItem(mySeq);
+          }
+        } catch {
+          cleanup();
+        } finally {
+          try { reader.releaseLock(); } catch {}
+        }
+      });
+    });
+  }
+
   async function playSingleSpeechItem(item, mySeq) {
     const { text, voiceId, rate, pitch } = item;
     const useVoice = voiceId || state.voiceId;
@@ -557,40 +1455,55 @@
       return;
     }
 
+    const cacheKey = _ttsCacheKey(text, useVoice, useRate, usePitch);
+    const cached = ttsClientCache.get(cacheKey);
     el.coachSpeakBtn?.classList.add("speaking");
+
     try {
-      const res = await fetch("/api/tts", {
+      if (cached) {
+        if (cached.format === "pcm16le") {
+          await playPcm16Bytes(cached.bytes, cached.sampleRate || 24000, mySeq);
+        } else {
+          await playMp3Bytes(cached.bytes, mySeq);
+        }
+        return;
+      }
+
+      if (activeTtsAbort) {
+        try { activeTtsAbort.abort(); } catch {}
+      }
+      const ctrl = new AbortController();
+      activeTtsAbort = ctrl;
+
+      const res = await fetch("/api/tts-stream", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
+        signal: ctrl.signal,
         body: JSON.stringify({
           text,
           voice: useVoice,
           rate: useRate,
           pitch: usePitch,
+          cancel_stale: true,
         }),
       });
-      if (!res.ok) throw new Error("TTS HTTP error");
-      const blob = await res.blob();
+      if (!res.ok) throw new Error("TTS Stream HTTP error");
       if (mySeq !== ttsReqSeq) return;
 
-      await new Promise((resolve) => {
-        const url = URL.createObjectURL(blob);
-        const audio = new Audio(url);
-        activeAudioEl = audio;
-        const done = () => {
-          URL.revokeObjectURL(url);
-          if (activeAudioEl === audio) activeAudioEl = null;
-          el.coachSpeakBtn?.classList.remove("speaking");
-          resolve();
-        };
-        audio.onended = done;
-        audio.onerror = done;
-        audio.play().catch(done);
-      });
-    } catch {
-      el.coachSpeakBtn?.classList.remove("speaking");
-      if (mySeq === ttsReqSeq) {
+      const fmt = res.headers.get("X-Audio-Format") || "mp3";
+      const sr = parseInt(res.headers.get("X-Sample-Rate") || "24000", 10);
+      if (fmt === "pcm16le" && res.body) {
+        await streamAndPlayPcm16(res, sr, cacheKey, mySeq);
+      } else {
+        await streamAndPlayMp3(res, cacheKey, mySeq);
+      }
+    } catch (err) {
+      if (err?.name !== "AbortError" && mySeq === ttsReqSeq) {
         await speakWithBrowserPromise(text, useRate);
+      }
+    } finally {
+      if (mySeq === ttsReqSeq) {
+        el.coachSpeakBtn?.classList.remove("speaking");
       }
     }
   }
@@ -605,6 +1518,9 @@
       }
     } finally {
       speechBusy = false;
+      if (speechQueue.length === 0) {
+        el.coachSpeakBtn?.classList.remove("speaking");
+      }
     }
   }
 
@@ -615,8 +1531,8 @@
       stopSpeaking();
     }
     const mySeq = ttsReqSeq;
-    // Keep queue crisp (max 3 pending utterances so speech never lags behind rapid play)
-    while (speechQueue.length >= 3) speechQueue.shift();
+    // Keep queue ultra-crisp (max 2 pending utterances so voice never falls behind live play)
+    while (speechQueue.length >= 2) speechQueue.shift();
     speechQueue.push({
       text: clean,
       voiceId: opts.voiceId,
@@ -732,6 +1648,144 @@
     if (el.headerCoachLabel) el.headerCoachLabel.textContent = coach.name;
   }
 
+  // --- Animated Clash-Royale-Style Coach King Emotes & Celebratory Board Confetti ---
+  let emoteHideTimer = null;
+  let lastAnalysisEmoteKey = "";
+
+  function spawnBoardConfetti() {
+    if (!el.fxLayer) return;
+    const rect = el.fxLayer.getBoundingClientRect();
+    if (!rect.width) return;
+    const cx = rect.width * 0.5;
+    const cy = rect.height * 0.48;
+    const palette = ["#38bdf8", "#34d399", "#facc15", "#f472b6", "#e0f2fe", "#a78bfa"];
+    for (let i = 0; i < 24; i++) {
+      const p = document.createElement("div");
+      p.className = "board-confetti";
+      const ang = (Math.PI * 2 * i) / 24 + (Math.random() - 0.5) * 0.25;
+      const dist = 70 + Math.random() * 140;
+      p.style.left = `${cx}px`;
+      p.style.top = `${cy}px`;
+      p.style.background = palette[i % palette.length];
+      p.style.setProperty("--dx", `${Math.round(Math.cos(ang) * dist)}px`);
+      p.style.setProperty("--dy", `${Math.round(Math.sin(ang) * dist + 25)}px`);
+      p.style.setProperty("--rot", `${Math.round((Math.random() - 0.5) * 520)}deg`);
+      el.fxLayer.appendChild(p);
+      setTimeout(() => p.remove(), 960);
+    }
+  }
+
+  function showCoachEmote(emoteId, customCaption = "", { confetti = false, duration = 3100 } = {}) {
+    const emote = window.COACH_EMOTES?.[emoteId];
+    if (!emote || !el.coachEmotePopup) return;
+    clearTimeout(emoteHideTimer);
+    el.coachEmotePopup.className = `coach-emote-popup aura-${emote.aura || "rainbow"}`;
+    const cap = customCaption || emote.caption || emote.label;
+    el.coachEmotePopup.innerHTML = `${emote.svg}<span class="coach-emote-caption">${cap}</span>`;
+    void el.coachEmotePopup.offsetWidth;
+    if (confetti) spawnBoardConfetti();
+    emoteHideTimer = setTimeout(() => {
+      if (!el.coachEmotePopup) return;
+      el.coachEmotePopup.classList.add("leaving");
+      setTimeout(() => {
+        el.coachEmotePopup?.classList.add("hidden");
+        el.coachEmotePopup?.classList.remove("leaving");
+      }, 260);
+    }, duration);
+  }
+
+  function triggerMoveReactionEmote(mv, { isPlayerMove = true } = {}) {
+    if (!mv) return;
+    if (mv.is_checkmate) {
+      showCoachEmote(isPlayerMove ? "king_win" : "king_cry", isPlayerMove ? "Şah Mat! 🏆" : "Mat Oldun 😭", {
+        confetti: isPlayerMove,
+        duration: 4200,
+      });
+      return;
+    }
+    const cls = mv.classification;
+    if (cls === "brilliant") {
+      showCoachEmote("king_mindblown", "Efsane Parlak!! 🤯", { confetti: true, duration: 3700 });
+    } else if (cls === "great") {
+      showCoachEmote("king_fire", "Alev Aldı! Çok İyi! 🔥", { confetti: true, duration: 3300 });
+    } else if (cls === "best") {
+      showCoachEmote(
+        mv.is_capture && (mv.win_after || 50) >= 72 ? "king_hehehaha" : "king_applause",
+        mv.is_capture && (mv.win_after || 50) >= 72 ? "HE HE HE HA! 😂" : "En İyi Hamle! ★",
+        { duration: 2800 }
+      );
+    } else if (cls === "book") {
+      showCoachEmote("king_cool", "Kitap Hamlesi 😎", { duration: 2400 });
+    } else if (cls === "inaccuracy") {
+      showCoachEmote("king_think", "Hmm... Daha İyisi Var 🤔", { duration: 2600 });
+    } else if (cls === "miss") {
+      showCoachEmote("king_sweat", "Fırsat Kaçtı! 😅", { duration: 2900 });
+    } else if (cls === "mistake") {
+      showCoachEmote("king_shock", "Aman Dikkat! ?", { duration: 2800 });
+    } else if (cls === "blunder") {
+      showCoachEmote((mv.win_loss || 0) >= 45 ? "king_angry" : "king_cry", "Eyvah! Büyük Hata 😭", { duration: 3400 });
+    }
+  }
+
+  function initEmoteTray() {
+    if (!el.coachEmoteTray || !window.COACH_EMOTE_LIST) return;
+    el.coachEmoteTray.innerHTML = "";
+    for (const em of window.COACH_EMOTE_LIST) {
+      const b = document.createElement("button");
+      b.type = "button";
+      b.className = "emote-tray-btn";
+      b.dataset.emoteId = em.id;
+      b.title = `${em.label} — ${em.caption}`;
+      b.innerHTML = em.svg;
+      b.addEventListener("click", (ev) => {
+        ev.stopPropagation();
+        el.coachEmoteTray.classList.add("hidden");
+        showCoachEmote(em.id, em.caption, {
+          confetti: ["king_ten", "king_win", "king_mindblown", "king_fire", "king_hehehaha"].includes(em.id),
+          duration: 3300,
+        });
+      });
+      el.coachEmoteTray.appendChild(b);
+    }
+  }
+
+  // Global Crisp White Light Press Flash on Every Button & Interactive Card
+  function initWhitePressFlash() {
+    document.addEventListener(
+      "pointerdown",
+      (ev) => {
+        if (ev.button !== 0) return;
+        const target = ev.target?.closest?.(
+          "button, .bot-card, .gm-card, .opening-card, .history-card, .move-cell, .upload-label"
+        );
+        if (!target || target.disabled) return;
+
+        // Brief bright white edge & glow flash
+        target.classList.remove("is-white-flashing");
+        void target.offsetWidth;
+        target.classList.add("is-white-flashing");
+        clearTimeout(target._whiteFlashT);
+        target._whiteFlashT = setTimeout(() => {
+          target.classList.remove("is-white-flashing");
+        }, 210);
+
+        // Expanding radial white light pulse from click coordinates
+        const rect = target.getBoundingClientRect();
+        if (rect.width < 12 || rect.height < 12) return;
+        const wave = document.createElement("span");
+        wave.className = "press-white-flash";
+        const sz = Math.max(rect.width, rect.height) * 0.95;
+        wave.style.width = `${sz}px`;
+        wave.style.height = `${sz}px`;
+        wave.style.left = `${ev.clientX - rect.left}px`;
+        wave.style.top = `${ev.clientY - rect.top}px`;
+        target.appendChild(wave);
+        setTimeout(() => wave.remove(), 380);
+      },
+      { passive: true }
+    );
+  }
+
   function setStageCoachMessage(text, { tag = "", tagColor = "", speak = false, queue = false } = {}) {
     const clean = fmtCommentText(text || "");
     state.lastBubbleText = clean;
@@ -757,14 +1811,49 @@
   }
 
   function applyBodyThemeClasses() {
-    const cls = [state.boardTheme];
+    const bgId = state.studioBackdrop || "bg-live-earth";
+    const bgMeta = STUDIO_BACKDROPS.find((b) => b.id === bgId);
+    const cls = [bgId, state.boardTheme];
+    if (bgMeta?.isPhoto) cls.push("bg-photo");
+    if (bgMeta?.isLive) cls.push("bg-live");
+    if (state.pvpActive) cls.push("pvp-blind-mode");
+    if (!state.sidePanelOpen) cls.push("side-panel-collapsed");
     if (!state.showCoords) cls.push("hide-coords");
     if (!state.showLegalHints) cls.push("hide-legal-hints");
     document.body.className = cls.join(" ");
+    if (el.sidePanelToggleBtn) {
+      el.sidePanelToggleBtn.classList.toggle("active", state.sidePanelOpen);
+      el.sidePanelToggleBtn.setAttribute("aria-expanded", state.sidePanelOpen ? "true" : "false");
+    }
+    if (el.sidePanelToggleLabel) {
+      el.sidePanelToggleLabel.textContent = state.sidePanelOpen ? "Paneli Gizle" : "Paneli Aç";
+    }
+    if (el.sidePanelEdgeBtn) {
+      el.sidePanelEdgeBtn.title = state.sidePanelOpen ? "Yan paneli gizle (P)" : "Yan paneli aç (P)";
+    }
+    if (window.SpaceBackdrop) {
+      window.SpaceBackdrop.setMode(bgMeta?.isLive ? bgId : null);
+    }
+  }
+
+  function setSidePanelOpen(open, save = true) {
+    state.sidePanelOpen = !!open;
+    if (save) localStorage.setItem("sf_side_panel_open", state.sidePanelOpen ? "1" : "0");
+    applyBodyThemeClasses();
+  }
+
+  function setStudioBackdrop(bgId) {
+    state.studioBackdrop = bgId || "bg-studio-emerald";
+    applyBodyThemeClasses();
+    localStorage.setItem("sf_studio_backdrop", state.studioBackdrop);
+    renderCustomizeStudio();
   }
 
   // --- Active Board Position Helpers ---
   function getActiveFen() {
+    if (state.pvpActive) {
+      return state.pvpFen;
+    }
     if (state.vsActive) {
       return state.vsFen;
     }
@@ -786,6 +1875,9 @@
   }
 
   function getActiveLastMove() {
+    if (state.pvpActive) {
+      return state.pvpMoves.length > 0 ? state.pvpMoves[state.pvpMoves.length - 1] : null;
+    }
     if (state.vsActive) {
       return state.vsHistory.length > 0 ? state.vsHistory[state.vsHistory.length - 1] : null;
     }
@@ -880,6 +1972,470 @@
         <polygon class="arrow-head" points="${tipX},${tipY} ${p1x},${p1y} ${p2x},${p2y}" fill="${color}" />
       </g>
     `;
+  }
+
+  // --- Chess.com Right-Click Arrows (Straight, Diagonal, & L-Shaped Knight) ---
+  const USER_ARROW_COLORS = {
+    orange: "#f59e0b",
+    green: "#22c55e",
+    blue: "#38bdf8",
+    red: "#ef4444",
+  };
+
+  function getRightClickColors(ev) {
+    if (ev.shiftKey) return { hlColorKey: "green", arrowColorKey: "green" };
+    if (ev.altKey) return { hlColorKey: "blue", arrowColorKey: "blue" };
+    if (ev.ctrlKey) return { hlColorKey: "orange", arrowColorKey: "red" };
+    // Chess.com default: coral-red square highlight, golden-orange arrow
+    return { hlColorKey: "red", arrowColorKey: "orange" };
+  }
+
+  function buildUserArrowSvg(from, to, colorKey = "orange", isPreview = false) {
+    const a = squareCenter(from);
+    const b = squareCenter(to);
+    const dx = b.x - a.x;
+    const dy = b.y - a.y;
+    const len = Math.hypot(dx, dy);
+    if (len < 1) return "";
+
+    const color = USER_ARROW_COLORS[colorKey] || USER_ARROW_COLORS.orange;
+    const opacity = isPreview ? 0.62 : 0.82;
+    const width = 22;
+    const headLen = 36;
+    const headHalfW = 28;
+
+    const absDx = Math.round(Math.abs(dx));
+    const absDy = Math.round(Math.abs(dy));
+    const isKnight = (absDx === 100 && absDy === 200) || (absDx === 200 && absDy === 100);
+
+    if (isKnight) {
+      // Exact Chess.com L-shaped Knight arrow: long leg first (2 squares), crisp 90deg corner, short leg (1 square) + arrowhead
+      let elbowX, elbowY, sx, sy, u2x, u2y;
+      if (absDy === 200) {
+        const dirY = dy > 0 ? 1 : -1;
+        const dirX = dx > 0 ? 1 : -1;
+        sx = a.x;
+        sy = a.y + dirY * 14;
+        elbowX = a.x;
+        elbowY = b.y;
+        u2x = dirX;
+        u2y = 0;
+      } else {
+        const dirX = dx > 0 ? 1 : -1;
+        const dirY = dy > 0 ? 1 : -1;
+        sx = a.x + dirX * 14;
+        sy = a.y;
+        elbowX = b.x;
+        elbowY = a.y;
+        u2x = 0;
+        u2y = dirY;
+      }
+      const tipX = b.x - u2x * 8;
+      const tipY = b.y - u2y * 8;
+      const baseX = tipX - u2x * headLen;
+      const baseY = tipY - u2y * headLen;
+      const px = -u2y;
+      const py = u2x;
+      const p1x = baseX + px * headHalfW;
+      const p1y = baseY + py * headHalfW;
+      const p2x = baseX - px * headHalfW;
+      const p2y = baseY - py * headHalfW;
+
+      return `
+        <g class="user-arrow-g" opacity="${opacity}">
+          <path d="M ${sx} ${sy} L ${elbowX} ${elbowY} L ${baseX} ${baseY}" fill="none" stroke="${color}" stroke-width="${width}" stroke-linecap="butt" stroke-linejoin="miter" />
+          <polygon points="${tipX},${tipY} ${p1x},${p1y} ${p2x},${p2y}" fill="${color}" />
+        </g>
+      `;
+    }
+
+    const ux = dx / len;
+    const uy = dy / len;
+    const startOffset = len <= 145 ? 10 : 20;
+    const startX = a.x + ux * startOffset;
+    const startY = a.y + uy * startOffset;
+    const tipX = b.x - ux * 8;
+    const tipY = b.y - uy * 8;
+    const baseX = tipX - ux * headLen;
+    const baseY = tipY - uy * headLen;
+    const px = -uy;
+    const py = ux;
+    const p1x = baseX + px * headHalfW;
+    const p1y = baseY + py * headHalfW;
+    const p2x = baseX - px * headHalfW;
+    const p2y = baseY - py * headHalfW;
+
+    return `
+      <g class="user-arrow-g" opacity="${opacity}">
+        <line x1="${startX}" y1="${startY}" x2="${baseX}" y2="${baseY}" stroke="${color}" stroke-width="${width}" stroke-linecap="butt" />
+        <polygon points="${tipX},${tipY} ${p1x},${p1y} ${p2x},${p2y}" fill="${color}" />
+      </g>
+    `;
+  }
+
+  function clearUserDrawings(rerender = false) {
+    const hadAny = state.userHighlights.size > 0 || state.userArrows.length > 0;
+    state.userHighlights.clear();
+    state.userArrows = [];
+    if (rerender && hadAny) {
+      renderUserOverlaysInPlace();
+      renderArrows();
+    }
+  }
+
+  // --- Instant Premove (Ön Hamle) Engine ---
+  function isOwnPieceChar(ch, color) {
+    if (!ch) return false;
+    return color === "white" ? ch === ch.toUpperCase() : ch === ch.toLowerCase();
+  }
+
+  function canPremoveNow() {
+    if (!state.premoveEnabled || !state.vsActive || state.vsGameOver) return false;
+    if (state.vsThinking) return true;
+    const { turn } = parseFenBoard(state.vsFen);
+    return turn !== state.vsUserColor;
+  }
+
+  function applyVirtualMoveToPieces(pieces, mv) {
+    const next = { ...pieces };
+    const p = next[mv.from];
+    if (!p) return next;
+    delete next[mv.from];
+    // Handle castling rook shift
+    if ((p === "K" || p === "k") && mv.from[0] === "e" && (mv.to[0] === "g" || mv.to[0] === "c")) {
+      const rookInfo = getCastlingRookSquares(mv, false);
+      if (rookInfo && next[rookInfo.from]) {
+        next[rookInfo.to] = next[rookInfo.from];
+        delete next[rookInfo.from];
+      }
+    }
+    if (mv.promotion && (p === "P" || p === "p")) {
+      next[mv.to] = p === "P" ? mv.promotion.toUpperCase() : mv.promotion.toLowerCase();
+    } else {
+      next[mv.to] = p;
+    }
+    return next;
+  }
+
+  function getDisplayedPieces() {
+    const base = parseFenBoard(getActiveFen()).pieces;
+    if (state.vsActive && state.vsOptimisticMove) {
+      return applyVirtualMoveToPieces(base, state.vsOptimisticMove);
+    }
+    return base;
+  }
+
+  function getVirtualPremovePieces() {
+    let cur = getDisplayedPieces();
+    for (const pm of state.premoveQueue) {
+      cur = applyVirtualMoveToPieces(cur, pm);
+    }
+    return cur;
+  }
+
+  function getPremoveTargets(pieces, fromSq, userColor) {
+    const p = pieces[fromSq];
+    if (!isOwnPieceChar(p, userColor)) return new Set();
+    const f0 = FILES.indexOf(fromSq[0]);
+    const r0 = parseInt(fromSq[1], 10);
+    const pt = p.toLowerCase();
+    const targets = new Set();
+
+    const addIfInBounds = (f, r) => {
+      if (f >= 0 && f < 8 && r >= 1 && r <= 8) {
+        const dest = FILES[f] + r;
+        if (dest !== fromSq) targets.add(dest);
+      }
+    };
+
+    if (pt === "p") {
+      const dir = userColor === "white" ? 1 : -1;
+      const startRank = userColor === "white" ? 2 : 7;
+      addIfInBounds(f0, r0 + dir);
+      if (r0 === startRank) addIfInBounds(f0, r0 + 2 * dir);
+      // Diagonal forward captures always allowed in premove (opponent may land there!)
+      addIfInBounds(f0 - 1, r0 + dir);
+      addIfInBounds(f0 + 1, r0 + dir);
+    } else if (pt === "n") {
+      for (const [df, dr] of [[1,2],[2,1],[2,-1],[1,-2],[-1,-2],[-2,-1],[-2,1],[-1,2]]) {
+        addIfInBounds(f0 + df, r0 + dr);
+      }
+    } else if (pt === "b" || pt === "r" || pt === "q") {
+      const dirs = [];
+      if (pt === "b" || pt === "q") dirs.push([1,1],[1,-1],[-1,1],[-1,-1]);
+      if (pt === "r" || pt === "q") dirs.push([1,0],[-1,0],[0,1],[0,-1]);
+      for (const [df, dr] of dirs) {
+        for (let k = 1; k < 8; k++) {
+          const nf = f0 + df * k;
+          const nr = r0 + dr * k;
+          if (nf < 0 || nf > 7 || nr < 1 || nr > 8) break;
+          targets.add(FILES[nf] + nr);
+        }
+      }
+    } else if (pt === "k") {
+      for (let df = -1; df <= 1; df++) {
+        for (let dr = -1; dr <= 1; dr++) {
+          if (df !== 0 || dr !== 0) addIfInBounds(f0 + df, r0 + dr);
+        }
+      }
+      // Castling premove targets (e1->g1/c1 or e8->g8/c8)
+      if (userColor === "white" && fromSq === "e1") {
+        targets.add("g1");
+        targets.add("c1");
+      } else if (userColor === "black" && fromSq === "e8") {
+        targets.add("g8");
+        targets.add("c8");
+      }
+    }
+    return targets;
+  }
+
+  function normalizePremoveDestination(pieces, fromSq, toSq, userColor) {
+    // Allow dragging King onto own corner Rook (e1->h1 / e1->a1) for castling premove!
+    const p = pieces[fromSq];
+    if (p && p.toLowerCase() === "k") {
+      if (userColor === "white" && fromSq === "e1") {
+        if (toSq === "h1") return "g1";
+        if (toSq === "a1") return "c1";
+      } else if (userColor === "black" && fromSq === "e8") {
+        if (toSq === "h8") return "g8";
+        if (toSq === "a8") return "c8";
+      }
+    }
+    return toSq;
+  }
+
+  function isValidPremoveMove(pieces, fromSq, rawToSq, userColor) {
+    if (!fromSq || !rawToSq || fromSq === rawToSq) return false;
+    const toSq = normalizePremoveDestination(pieces, fromSq, rawToSq, userColor);
+    return getPremoveTargets(pieces, fromSq, userColor).has(toSq);
+  }
+
+  function updateVsPremoveStatus() {
+    if (!state.vsActive || !el.vsStatusText) return;
+    if (state.premoveQueue.length > 0) {
+      const summary = state.premoveQueue.map((pm) => `${pm.from}→${pm.to}`).join(", ");
+      el.vsStatusText.textContent = `Ön hamle hazır: ${summary} (İptal: sağ tık)`;
+    } else if (state.vsThinking && state.vsOpponent) {
+      el.vsStatusText.textContent = `${state.vsOpponent.name} düşünüyor…`;
+    } else if (!state.vsGameOver) {
+      el.vsStatusText.textContent = "Sıra sende — hamleni oyna!";
+    }
+  }
+
+  function queuePremove(fromSq, rawToSq) {
+    if (!canPremoveNow()) return false;
+    const virtualPieces = getVirtualPremovePieces();
+    const toSq = normalizePremoveDestination(virtualPieces, fromSq, rawToSq, state.vsUserColor);
+    if (!getPremoveTargets(virtualPieces, fromSq, state.vsUserColor).has(toSq)) {
+      return false;
+    }
+    if (state.premoveQueue.length >= 5) {
+      showToast("En fazla 5 ön hamle sıraya alınabilir.");
+      return false;
+    }
+    const piece = virtualPieces[fromSq];
+    const destRank = parseInt(toSq[1], 10);
+    const isPromo = piece && piece.toLowerCase() === "p" && (destRank === 8 || destRank === 1);
+    state.premoveQueue.push({ from: fromSq, to: toSq, promotion: isPromo ? "q" : null });
+    state.premoveSelectedSq = null;
+    playSound("premove");
+    updateVsPremoveStatus();
+    renderUserOverlaysInPlace();
+    renderArrows();
+    return true;
+  }
+
+  function clearPremoves(withSound = false) {
+    const hadAny = state.premoveQueue.length > 0 || !!state.premoveSelectedSq;
+    state.premoveQueue = [];
+    state.premoveSelectedSq = null;
+    if (hadAny) {
+      if (withSound) playSound("cancel");
+      updateVsPremoveStatus();
+      renderUserOverlaysInPlace();
+      renderArrows();
+    }
+  }
+
+  function tryExecuteNextPremove() {
+    if (!state.vsActive || state.vsGameOver || state.vsThinking) return false;
+    if (state.premoveQueue.length === 0) return false;
+    const { turn } = parseFenBoard(state.vsFen);
+    if (turn !== state.vsUserColor) return false;
+
+    const pm = state.premoveQueue.shift();
+    const legals = state.legalMoves[pm.from] || [];
+    const match = legals.find(
+      (m) => m.to === pm.to && (!m.promotion || m.promotion === (pm.promotion || "q"))
+    );
+
+    if (!match) {
+      state.premoveQueue = [];
+      state.premoveSelectedSq = null;
+      playSound("cancel");
+      renderUserOverlaysInPlace();
+      if (el.vsStatusText) el.vsStatusText.textContent = "Ön hamle geçersiz oldu — sıra sende!";
+      return false;
+    }
+
+    const mySeq = state.vsMatchSeq;
+    setTimeout(() => {
+      if (!state.vsActive || state.vsGameOver || mySeq !== state.vsMatchSeq) return;
+      handleVsPlayerMove(match.uci, { isPremove: true });
+    }, 55);
+    return true;
+  }
+
+  // Fast in-place sync of user right-click highlights + premove highlights + premove dots (60fps!)
+  function renderUserOverlaysInPlace() {
+    if (!el.chessboard) return;
+    el.chessboard.querySelectorAll(".sq-overlay, .premove-dot, .premove-ring, .premove-order-badge").forEach((n) => n.remove());
+
+    const premoveMap = new Map(); // sq -> order index (1-based)
+    state.premoveQueue.forEach((pm, idx) => {
+      premoveMap.set(pm.from, idx + 1);
+      premoveMap.set(pm.to, idx + 1);
+    });
+
+    // Live right-drag premove preview squares
+    let previewFrom = null;
+    let previewTo = null;
+    if (state.rightDrag && state.rightDrag.isPremoveCandidate && state.rightDrag.fromSq !== state.rightDrag.currSq) {
+      const vp = getVirtualPremovePieces();
+      if (isValidPremoveMove(vp, state.rightDrag.fromSq, state.rightDrag.currSq, state.vsUserColor)) {
+        previewFrom = state.rightDrag.fromSq;
+        previewTo = normalizePremoveDestination(vp, state.rightDrag.fromSq, state.rightDrag.currSq, state.vsUserColor);
+      }
+    }
+
+    // Left-click premove selection target hints
+    let premoveTargets = null;
+    if (state.premoveSelectedSq && canPremoveNow()) {
+      premoveTargets = getPremoveTargets(getVirtualPremovePieces(), state.premoveSelectedSq, state.vsUserColor);
+    }
+
+    const showOrderNums = state.premoveQueue.length > 1;
+    el.chessboard.querySelectorAll(".square").forEach((sqEl) => {
+      const sq = sqEl.dataset.sq;
+      if (premoveMap.has(sq)) {
+        const ov = document.createElement("div");
+        ov.className = "sq-overlay premove-sq";
+        sqEl.appendChild(ov);
+        if (showOrderNums) {
+          const ord = premoveMap.get(sq);
+          const badge = document.createElement("div");
+          badge.className = "premove-order-badge";
+          badge.textContent = String(ord);
+          sqEl.appendChild(badge);
+        }
+      } else if (sq === previewFrom || sq === previewTo) {
+        const ov = document.createElement("div");
+        ov.className = "sq-overlay premove-preview";
+        sqEl.appendChild(ov);
+      } else if (state.userHighlights.has(sq)) {
+        const ov = document.createElement("div");
+        ov.className = `sq-overlay user-hl-${state.userHighlights.get(sq)}`;
+        sqEl.appendChild(ov);
+      }
+
+      if (premoveTargets && premoveTargets.has(sq)) {
+        const hasPiece = !!sqEl.querySelector(".piece-wrap");
+        const dot = document.createElement("div");
+        dot.className = hasPiece ? "premove-ring" : "premove-dot";
+        sqEl.appendChild(dot);
+      }
+    });
+  }
+
+  function handleSquareMouseDown(ev, sq) {
+    if (ev.button !== 2) return;
+    ev.preventDefault();
+    const { hlColorKey, arrowColorKey } = getRightClickColors(ev);
+    const hasModifier = ev.shiftKey || ev.altKey || ev.ctrlKey;
+    const isPremoveCandidate =
+      !hasModifier &&
+      canPremoveNow() &&
+      state.premoveRightClick &&
+      isOwnPieceChar(getVirtualPremovePieces()[sq], state.vsUserColor);
+
+    state.rightDrag = {
+      fromSq: sq,
+      currSq: sq,
+      hlColorKey,
+      arrowColorKey,
+      isPremoveCandidate,
+    };
+  }
+
+  function handleSquareMouseEnter(sq) {
+    if (!state.rightDrag) return;
+    if (state.rightDrag.currSq === sq) return;
+    state.rightDrag.currSq = sq;
+    if (state.rightDrag.isPremoveCandidate) {
+      renderUserOverlaysInPlace();
+    }
+    renderArrows();
+  }
+
+  function finishRightDrag(ev) {
+    if (!state.rightDrag) return;
+    const drag = state.rightDrag;
+    state.rightDrag = null;
+
+    // Resolve final square under pointer if released on board
+    let targetSq = drag.currSq;
+    if (ev && typeof ev.clientX === "number") {
+      const hitEl = document.elementFromPoint(ev.clientX, ev.clientY)?.closest?.(".square");
+      if (hitEl?.dataset?.sq) {
+        targetSq = hitEl.dataset.sq;
+      }
+    }
+
+    if (drag.fromSq === targetSq) {
+      // Single right-click: if premoves are queued, cancel them (Chess.com feel); else toggle square highlight!
+      if (state.premoveQueue.length > 0 || state.premoveSelectedSq) {
+        clearPremoves(true);
+        return;
+      }
+      if (state.userHighlights.get(drag.fromSq) === drag.hlColorKey) {
+        state.userHighlights.delete(drag.fromSq);
+      } else {
+        state.userHighlights.set(drag.fromSq, drag.hlColorKey);
+      }
+      renderUserOverlaysInPlace();
+      renderArrows();
+      return;
+    }
+
+    // Right-click drag from A -> B:
+    if (drag.isPremoveCandidate) {
+      const vp = getVirtualPremovePieces();
+      if (isValidPremoveMove(vp, drag.fromSq, targetSq, state.vsUserColor)) {
+        queuePremove(drag.fromSq, targetSq);
+        return;
+      }
+    }
+
+    // Toggle tactical user arrow (straight, diagonal, or L-shaped Knight arrow!)
+    const existingIdx = state.userArrows.findIndex(
+      (a) => a.from === drag.fromSq && a.to === targetSq
+    );
+    if (existingIdx !== -1) {
+      if (state.userArrows[existingIdx].colorKey === drag.arrowColorKey) {
+        state.userArrows.splice(existingIdx, 1);
+      } else {
+        state.userArrows[existingIdx].colorKey = drag.arrowColorKey;
+      }
+    } else {
+      state.userArrows.push({
+        from: drag.fromSq,
+        to: targetSq,
+        colorKey: drag.arrowColorKey,
+      });
+    }
+    renderUserOverlaysInPlace();
+    renderArrows();
   }
 
   // --- Smooth 60fps Piece Slide & Capture / Checkmate FX ---
@@ -984,10 +2540,24 @@
   // In-place selection & legal hint highlight during dragstart (never wipes chessboard DOM mid-drag!)
   function highlightSelectionInPlace(sq) {
     el.chessboard.querySelectorAll(".square.selected").forEach((s) => s.classList.remove("selected"));
-    el.chessboard.querySelectorAll(".legal-dot, .legal-ring").forEach((d) => d.remove());
+    el.chessboard.querySelectorAll(".legal-dot, .legal-ring, .premove-dot, .premove-ring").forEach((d) => d.remove());
     if (!sq) return;
     const fromEl = el.chessboard.querySelector(`.square[data-sq="${sq}"]`);
     if (fromEl) fromEl.classList.add("selected");
+
+    if (canPremoveNow()) {
+      const targets = getPremoveTargets(getVirtualPremovePieces(), sq, state.vsUserColor);
+      for (const dest of targets) {
+        const targetEl = el.chessboard.querySelector(`.square[data-sq="${dest}"]`);
+        if (!targetEl) continue;
+        const hasPiece = !!targetEl.querySelector(".piece-wrap");
+        const hint = document.createElement("div");
+        hint.className = hasPiece ? "premove-ring" : "premove-dot";
+        targetEl.appendChild(hint);
+      }
+      return;
+    }
+
     const legals = state.legalMoves[sq] || [];
     const seen = new Set();
     for (const m of legals) {
@@ -1005,8 +2575,9 @@
   // --- Render Chessboard & Overlays ---
   function renderBoard(animSpec = null) {
     const fen = getActiveFen();
-    const { pieces, turn } = parseFenBoard(fen);
-    const lastMove = getActiveLastMove();
+    const { turn } = parseFenBoard(fen);
+    const pieces = getDisplayedPieces();
+    const lastMove = state.vsActive && state.vsOptimisticMove ? state.vsOptimisticMove : getActiveLastMove();
     const checkedKingColor = lastMove && lastMove.is_check ? turn : null;
 
     const legalTargets = new Map();
@@ -1031,7 +2602,7 @@
         if (lastMove && (lastMove.from === sq || lastMove.to === sq)) {
           sqEl.classList.add("last-move");
         }
-        if (state.selectedSq === sq) {
+        if (state.selectedSq === sq || state.premoveSelectedSq === sq) {
           sqEl.classList.add("selected");
         }
         if (state.puzzleActive && state.puzzleHighlightSq === sq) {
@@ -1065,7 +2636,13 @@
           pw.innerHTML = window.CHESS_PIECES[p];
           pw.draggable = true;
           pw.addEventListener("dragstart", (ev) => {
-            state.selectedSq = sq;
+            clearUserDrawings(true);
+            if (canPremoveNow()) {
+              state.premoveSelectedSq = sq;
+              state.selectedSq = null;
+            } else {
+              state.selectedSq = sq;
+            }
             ev.dataTransfer.setData("text/plain", sq);
             ev.dataTransfer.effectAllowed = "move";
             highlightSelectionInPlace(sq);
@@ -1079,8 +2656,8 @@
           sqEl.appendChild(hint);
         }
 
-        // Classification badge on destination square for analyzed game moves
-        if (!state.exploring && lastMove && lastMove.to === sq && lastMove.classification) {
+        // Classification badge on destination square for analyzed game moves (NEVER in Friend 1v1 VS!)
+        if (!state.pvpActive && !state.exploring && lastMove && lastMove.to === sq && lastMove.classification) {
           const badge = document.createElement("div");
           badge.className = `sq-badge cls-${lastMove.classification}`;
           badge.style.background = lastMove.class_color || "#22c55e";
@@ -1089,6 +2666,9 @@
         }
 
         sqEl.addEventListener("click", () => onSquareClick(sq));
+        sqEl.addEventListener("mousedown", (ev) => handleSquareMouseDown(ev, sq));
+        sqEl.addEventListener("mouseenter", () => handleSquareMouseEnter(sq));
+        sqEl.addEventListener("contextmenu", (ev) => ev.preventDefault());
         sqEl.addEventListener("dragover", (ev) => {
           ev.preventDefault();
           sqEl.classList.add("drag-over");
@@ -1109,6 +2689,7 @@
 
     el.chessboard.innerHTML = "";
     el.chessboard.appendChild(frag);
+    renderUserOverlaysInPlace();
     if (animSpec) runMoveAnimation(animSpec);
     renderArrows();
     renderEvalBar();
@@ -1116,76 +2697,67 @@
   }
 
   function renderArrows() {
-    if (!state.showArrows) {
-      el.arrowOverlay.innerHTML = "";
-      return;
-    }
-
     let svg = "";
 
-    // VS Match Hint Arrow
-    if (state.vsActive) {
-      if (state.vsHintArrow) {
-        svg += buildArrowSvg(state.vsHintArrow.from, state.vsHintArrow.to, "#22c55e", 0.9, 15);
+    // 1. Engine / Coach / Lesson / Puzzle Arrows (NEVER shown during Friend 1v1 VS!)
+    if (state.showArrows && !state.pvpActive) {
+      if (state.vsActive) {
+        if (state.vsHintArrow) {
+          svg += buildArrowSvg(state.vsHintArrow.from, state.vsHintArrow.to, "#22c55e", 0.9, 15);
+        }
+      } else if (state.puzzleActive) {
+        if (state.puzzleHintArrow) {
+          svg += buildArrowSvg(state.puzzleHintArrow.from, state.puzzleHintArrow.to, "#22c55e", 0.92, 15);
+        }
+      } else if (state.activeLesson) {
+        if (state.lessonMode === "practice" && state.practiceHintArrow) {
+          svg += buildArrowSvg(state.practiceHintArrow.from, state.practiceHintArrow.to, "#22c55e", 0.9, 15);
+        } else if (state.lessonMode === "study" && state.lessonPly < state.activeLesson.steps.length) {
+          const nextSt = state.activeLesson.steps[state.lessonPly];
+          svg += buildArrowSvg(nextSt.from, nextSt.to, "#22c55e", 0.72, 13);
+        }
+      } else if (state.hoverArrow) {
+        svg += buildArrowSvg(state.hoverArrow.from, state.hoverArrow.to, "#38bdf8", 0.9, 14);
+      } else if (state.exploring && state.exploreAnalysis) {
+        const { best_from, best_to } = state.exploreAnalysis;
+        if (best_from && best_to) {
+          svg += buildArrowSvg(best_from, best_to, "#22d3ee", 0.85, 14);
+        }
+      } else {
+        const mv = state.currentPly > 0 ? state.moves[state.currentPly - 1] : null;
+        if (
+          mv &&
+          mv.best_from &&
+          mv.best_to &&
+          mv.best_uci !== mv.uci &&
+          ["inaccuracy", "mistake", "blunder"].includes(mv.classification)
+        ) {
+          svg += buildArrowSvg(mv.best_from, mv.best_to, "#22c55e", 0.88, 15);
+        } else {
+          const ev = state.evalsByPly[state.currentPly];
+          if (ev && ev.best_from && ev.best_to) {
+            svg += buildArrowSvg(ev.best_from, ev.best_to, "#22d3ee", 0.65, 12);
+          }
+        }
       }
-      el.arrowOverlay.innerHTML = svg;
-      return;
     }
 
-    // Lichess Puzzle Coach Hint Arrow
-    if (state.puzzleActive) {
-      if (state.puzzleHintArrow) {
-        svg += buildArrowSvg(state.puzzleHintArrow.from, state.puzzleHintArrow.to, "#22c55e", 0.92, 15);
-      }
-      el.arrowOverlay.innerHTML = svg;
-      return;
+    // 2. User Right-Click Tactical Arrows (ALWAYS visible regardless of engine "Oklar" toggle!)
+    for (const ua of state.userArrows) {
+      svg += buildUserArrowSvg(ua.from, ua.to, ua.colorKey, false);
     }
 
-    // Opening Trainer arrows (hint arrow in practice, next-step arrow in study)
-    if (state.activeLesson) {
-      if (state.lessonMode === "practice" && state.practiceHintArrow) {
-        svg += buildArrowSvg(state.practiceHintArrow.from, state.practiceHintArrow.to, "#22c55e", 0.9, 15);
-      } else if (state.lessonMode === "study" && state.lessonPly < state.activeLesson.steps.length) {
-        const nextSt = state.activeLesson.steps[state.lessonPly];
-        svg += buildArrowSvg(nextSt.from, nextSt.to, "#22c55e", 0.72, 13);
-      }
-      el.arrowOverlay.innerHTML = svg;
-      return;
-    }
-
-    // Hover PV arrow takes top priority
-    if (state.hoverArrow) {
-      svg += buildArrowSvg(state.hoverArrow.from, state.hoverArrow.to, "#38bdf8", 0.9, 14);
-      el.arrowOverlay.innerHTML = svg;
-      return;
-    }
-
-    if (state.exploring && state.exploreAnalysis) {
-      const { best_from, best_to } = state.exploreAnalysis;
-      if (best_from && best_to) {
-        svg += buildArrowSvg(best_from, best_to, "#22d3ee", 0.85, 14);
-      }
-      el.arrowOverlay.innerHTML = svg;
-      return;
-    }
-
-    // In game review:
-    // If current move was suboptimal (inaccuracy/mistake/blunder), show what SHOULD have been played in green!
-    // Otherwise show the engine's recommended NEXT move from current position in subtle cyan.
-    const mv = state.currentPly > 0 ? state.moves[state.currentPly - 1] : null;
-    if (
-      mv &&
-      mv.best_from &&
-      mv.best_to &&
-      mv.best_uci !== mv.uci &&
-      ["inaccuracy", "mistake", "blunder"].includes(mv.classification)
-    ) {
-      svg += buildArrowSvg(mv.best_from, mv.best_to, "#22c55e", 0.88, 15);
-    } else {
-      const ev = state.evalsByPly[state.currentPly];
-      if (ev && ev.best_from && ev.best_to) {
-        svg += buildArrowSvg(ev.best_from, ev.best_to, "#22d3ee", 0.65, 12);
-      }
+    // 3. Live Right-Drag Arrow / Premove Guide Preview
+    if (state.rightDrag && state.rightDrag.fromSq !== state.rightDrag.currSq) {
+      const isPm =
+        state.rightDrag.isPremoveCandidate &&
+        isValidPremoveMove(getVirtualPremovePieces(), state.rightDrag.fromSq, state.rightDrag.currSq, state.vsUserColor);
+      svg += buildUserArrowSvg(
+        state.rightDrag.fromSq,
+        state.rightDrag.currSq,
+        isPm ? "red" : state.rightDrag.arrowColorKey,
+        true
+      );
     }
 
     el.arrowOverlay.innerHTML = svg;
@@ -1219,7 +2791,16 @@
     el.topPlayerName.textContent = topName || (topIsWhite ? "Beyaz" : "Siyah");
     el.bottomPlayerName.textContent = botName || (topIsWhite ? "Siyah" : "Beyaz");
 
-    if (state.vsActive && state.vsOpponent) {
+    if (state.pvpActive) {
+      if (el.topAvatarSlot) {
+        el.topAvatarSlot.innerHTML = `<span class="color-dot ${topIsWhite ? "white" : "black"}"></span>`;
+      }
+      if (el.bottomAvatarSlot) {
+        el.bottomAvatarSlot.innerHTML = `<span class="color-dot ${topIsWhite ? "black" : "white"}"></span>`;
+      }
+      el.topEloPill?.classList.add("hidden");
+      el.bottomEloPill?.classList.add("hidden");
+    } else if (state.vsActive && state.vsOpponent) {
       const oppIsWhite = state.vsUserColor === "black";
       const oppAtTop = (oppIsWhite && topIsWhite) || (!oppIsWhite && !topIsWhite);
       const oppAvHtml = window.getOpponentAvatar(state.vsOpponent);
@@ -1273,7 +2854,7 @@
     el.bottomCaptured.innerHTML =
       botPieces.join("") + (botAdv > 0 ? `<span class="mat-diff">+${botAdv}</span>` : "");
 
-    if (state.summary && !state.vsActive) {
+    if (state.summary && !state.vsActive && !state.pvpActive) {
       const topAcc = topIsWhite ? state.summary.white.accuracy : state.summary.black.accuracy;
       const botAcc = topIsWhite ? state.summary.black.accuracy : state.summary.white.accuracy;
       el.topAccBadge.textContent = `${topAcc}%`;
@@ -1284,10 +2865,40 @@
       el.topAccBadge.classList.add("hidden");
       el.bottomAccBadge.classList.add("hidden");
     }
+
+    renderPvpClocks();
   }
 
   // --- Interactive Board Move Handling ---
   function onSquareClick(sq) {
+    // Left-clicking clears user right-click drawings (standard Chess.com / Lichess behavior)
+    clearUserDrawings(true);
+
+    // Premove click-to-click support during opponent's turn in VS Maç!
+    if (canPremoveNow()) {
+      const vp = getVirtualPremovePieces();
+      if (state.premoveSelectedSq) {
+        if (state.premoveSelectedSq === sq) {
+          state.premoveSelectedSq = null;
+          renderBoard();
+          return;
+        }
+        if (isValidPremoveMove(vp, state.premoveSelectedSq, sq, state.vsUserColor)) {
+          queuePremove(state.premoveSelectedSq, sq);
+          renderBoard();
+          return;
+        }
+      }
+      if (isOwnPieceChar(vp[sq], state.vsUserColor)) {
+        state.premoveSelectedSq = sq;
+        renderBoard();
+      } else {
+        state.premoveSelectedSq = null;
+        renderBoard();
+      }
+      return;
+    }
+
     if (state.selectedSq) {
       if (state.selectedSq === sq) {
         state.selectedSq = null;
@@ -1311,6 +2922,17 @@
   }
 
   function attemptBoardMove(fromSq, toSq) {
+    // Drag-and-drop Premove during opponent's turn!
+    if (canPremoveNow()) {
+      state.premoveSelectedSq = null;
+      if (queuePremove(fromSq, toSq)) {
+        renderBoard();
+      } else {
+        renderBoard();
+      }
+      return;
+    }
+
     const legals = (state.legalMoves[fromSq] || []).filter((m) => m.to === toSq);
     if (legals.length === 0) {
       state.selectedSq = null;
@@ -1350,6 +2972,12 @@
   async function executeBoardMove(uci) {
     stopAutoplay();
 
+    // Friend 1v1 VS Mode (ZERO Stockfish commentary / eval!)
+    if (state.pvpActive) {
+      handlePvpBoardMove(uci);
+      return;
+    }
+
     // Live VS Match Mode!
     if (state.vsActive) {
       handleVsPlayerMove(uci);
@@ -1379,10 +3007,10 @@
     }
 
     // If sitting in VS Lobby before choosing an opponent, guide user cleanly
-    if (state.activeView === "vs" && !state.vsActive) {
+    if (state.activeView === "vs" && !state.vsActive && !state.pvpActive) {
       state.selectedSq = null;
       renderBoard();
-      showToast("VS maç başlatmak için sağ panelden bir Elo botu veya Büyükusta seç!");
+      showToast("Maç başlatmak için sağ panelden bir rakip seç veya Arkadaşla VS başlat!");
       return;
     }
 
@@ -1535,6 +3163,7 @@
     state.currentPly = clamped;
     state.selectedSq = null;
     state.hoverArrow = null;
+    if (changed) clearUserDrawings(false);
 
     // Build smooth glide animation when stepping 1 ply forward or backward
     let animSpec = null;
@@ -1661,15 +3290,22 @@
     el.coachSpeakBtn.classList.remove("hidden");
     el.coachComment.textContent = fmtCommentText(m.comment || "");
 
-    // Sync top Illustrated Coach Speech Bubble in 100% Turkish!
-    const coach = getCurrentCoach();
-    const prefix = coach?.movePrefix?.[m.classification] || "";
-    const bubbleLine = prefix ? `${prefix} ${m.comment || ""}` : (m.comment || "");
+    // Sync top Illustrated Coach Speech Bubble in 100% natural, non-repetitive Turkish!
+    const bubbleLine = (m.comment || "").trim();
     setStageCoachMessage(bubbleLine, {
       tag: `${sideLabel} ${fmtMove(m)} · ${m.class_label}`,
       tagColor: m.class_color,
       speak: false,
     });
+
+    // Pop expressive King emote on key moves during Analysis review (without repeating on re-render)
+    const emoteKey = `ana_${m.ply}_${m.uci}_${m.classification}`;
+    if (emoteKey !== lastAnalysisEmoteKey && !state.exploring) {
+      lastAnalysisEmoteKey = emoteKey;
+      if (m.is_checkmate || ["brilliant", "great", "blunder", "miss", "mistake"].includes(m.classification)) {
+        triggerMoveReactionEmote(m, { isPlayerMove: !m.is_checkmate || m.color === "white" });
+      }
+    }
 
     // Render tactical motif chips
     const tactics = m.tactics || [];
@@ -1690,7 +3326,7 @@
       el.coachTactics.innerHTML = "";
     }
 
-    if (m.best_uci && m.best_uci !== m.uci && ["good", "inaccuracy", "mistake", "blunder"].includes(m.classification)) {
+    if (m.best_uci && m.best_uci !== m.uci && ["good", "inaccuracy", "mistake", "miss", "blunder"].includes(m.classification)) {
       el.coachBestRow.classList.remove("hidden");
       el.playBestMoveBtn.textContent = fmtBestMove(m);
       el.playBestMoveBtn.onclick = () => {
@@ -1853,8 +3489,8 @@
   function moveMatchesFilter(m) {
     if (!m) return false;
     if (state.filter === "all") return true;
-    if (state.filter === "errors") return ["inaccuracy", "mistake", "blunder"].includes(m.classification);
-    if (state.filter === "critical") return ["brilliant", "great", "mistake", "blunder"].includes(m.classification);
+    if (state.filter === "errors") return ["inaccuracy", "mistake", "miss", "blunder"].includes(m.classification);
+    if (state.filter === "critical") return ["brilliant", "great", "mistake", "miss", "blunder"].includes(m.classification);
     return true;
   }
 
@@ -1948,7 +3584,139 @@
     });
   }
 
-  // --- Summary Tab ---
+  // --- Summary Tab (Transparent Chess.com-Style Oyun İncelemesi Scorecard) ---
+  let grExpanded = false;
+
+  function parseHeaderElo(val) {
+    const n = parseInt(String(val || "").replace(/[^\d]/g, ""), 10);
+    return !Number.isNaN(n) && n >= 100 && n <= 3500 ? n : null;
+  }
+
+  function estimateGameRating(sideStats, { isWinner, isLoser, myElo, oppElo, totalMoves } = {}) {
+    const acc = Math.max(0, Math.min(100, Number(sideStats?.accuracy ?? 50)));
+    const acpl = Math.max(0, Number(sideStats?.acpl ?? 75));
+    const counts = sideStats?.counts || {};
+    const blunders = counts.blunder || 0;
+    const mistakes = counts.mistake || 0;
+    const misses = counts.miss || 0;
+    const greats = (counts.brilliant || 0) + (counts.great || 0);
+    const moves = Math.max(1, Number(sideStats?.moves ?? totalMoves ?? 15));
+    // Short-game dampening: avoids inflating 4-move blowouts to 2500 Elo
+    const lenFactor = Math.min(1.0, Math.max(0.45, moves / 12));
+
+    let elo;
+    if (myElo || oppElo) {
+      // Elo-anchored calibration (Chess.com style): uses real player ratings from PGN headers
+      const anchor = myElo && oppElo ? 0.45 * myElo + 0.55 * oppElo : (myElo || oppElo);
+      const expectedAcc = Math.max(
+        48,
+        Math.min(
+          92,
+          47 + Math.min(2800, anchor) * 0.0185 - Math.pow(Math.max(0, anchor - 1000) / 1000, 1.5) * 2.5
+        )
+      );
+      let delta = (acc - expectedAcc) * 24 * lenFactor;
+      delta += Math.min(120, greats * 35);
+      delta -= Math.min(420, blunders * 80 + mistakes * 25 + misses * 30);
+      if (isWinner) delta += 70 * lenFactor;
+      else if (isLoser) delta -= 60 * lenFactor;
+      delta = Math.max(-650, Math.min(750, delta));
+      elo = anchor + delta;
+    } else {
+      // Conservative standalone curve when no PGN Elo headers exist (~1500-1700 for ~88% club game!)
+      let base = 250 + Math.pow(acc / 100, 3.15) * 2150;
+      if (acpl < 22) base += (22 - acpl) * 5;
+      else if (acpl > 65) base -= Math.min(220, (acpl - 65) * 1.4);
+      base += Math.min(110, greats * 30);
+      base -= Math.min(400, blunders * 85 + mistakes * 25 + misses * 25);
+      if (isWinner) base += 55;
+      else if (isLoser) base -= 50;
+      // Gently dampen extreme standalone estimates on very short games
+      elo = 1150 + (base - 1150) * Math.min(1.0, 0.52 + moves / 22);
+    }
+
+    elo = Math.max(200, Math.min(3000, elo));
+    return Math.round(elo / 50) * 50;
+  }
+
+  function buildReviewVerdict(s) {
+    const wAcc = Number(s.white.accuracy || 0);
+    const bAcc = Number(s.black.accuracy || 0);
+    const wBl = s.white.counts?.blunder || 0;
+    const bBl = s.black.counts?.blunder || 0;
+    const wBr = (s.white.counts?.brilliant || 0) + (s.white.counts?.great || 0);
+    const bBr = (s.black.counts?.brilliant || 0) + (s.black.counts?.great || 0);
+    const res = state.headers?.Result || "*";
+
+    if (Math.max(wAcc, bAcc) >= 92 && wBl + bBl === 0) {
+      return "Usta seviyesinde tertemiz bir maç! İki taraf da çok yüksek doğrulukla oynadı.";
+    }
+    if (wBr + bBr >= 2) {
+      const hero = wBr >= bBr ? s.white.name : s.black.name;
+      return `Harika! ${hero} kritik taktik fırsatları çok keskin gördü.`;
+    }
+    if (res === "1-0" && bBl > 0) {
+      return `${s.white.name} %${wAcc.toFixed(1)} doğrulukla fırsatları iyi değerlendirdi; Siyah'ın hataları maçı belirledi.`;
+    }
+    if (res === "0-1" && wBl > 0) {
+      return `${s.black.name} %${bAcc.toFixed(1)} doğrulukla keskin cezalandırdı; Beyaz'ın hataları dönüm noktası oldu.`;
+    }
+    if (wAcc - bAcc >= 10) {
+      return `${s.white.name} maç genelinde belirgin üstünlük kurdu (%${wAcc.toFixed(1)} vs %${bAcc.toFixed(1)}).`;
+    }
+    if (bAcc - wAcc >= 10) {
+      return `${s.black.name} çok daha isabetli hamleler buldu (%${bAcc.toFixed(1)} vs %${wAcc.toFixed(1)}).`;
+    }
+    return `Dengeli ve çekişmeli bir maç! Tüm hamleleri adım adım inceleyip gelişim noktalarına bakalım.`;
+  }
+
+  function renderSummaryEvalChart() {
+    if (!el.summaryEvalChart) return;
+    const n = state.moves.length;
+    const W = 420;
+    const H = 74;
+    const midY = H / 2;
+
+    if (n === 0) {
+      el.summaryEvalChart.innerHTML = `<line x1="0" y1="${midY}" x2="${W}" y2="${midY}" stroke="rgba(255,255,255,0.22)" stroke-dasharray="3 3" />`;
+      return;
+    }
+
+    const pts = [];
+    for (let ply = 0; ply <= n; ply++) {
+      const ev = state.evalsByPly[ply];
+      const pct = ev ? (ev.bar_pct ?? ev.win_pct ?? 50) : 50;
+      const x = (ply / Math.max(1, n)) * W;
+      const y = H - (pct / 100) * H;
+      pts.push({ ply, x, y });
+    }
+
+    const lineD = pts.map((p, i) => `${i === 0 ? "M" : "L"}${p.x.toFixed(1)},${p.y.toFixed(1)}`).join(" ");
+    const whiteAreaD = `${lineD} L${W},${H} L0,${H} Z`;
+    const blackAreaD = `M0,0 L${W},0 L${W},${pts[pts.length - 1].y.toFixed(1)} ${pts
+      .slice()
+      .reverse()
+      .map((p) => `L${p.x.toFixed(1)},${p.y.toFixed(1)}`)
+      .join(" ")} Z`;
+
+    let dots = "";
+    for (let i = 0; i < state.moves.length; i++) {
+      const m = state.moves[i];
+      if (!m || !["brilliant", "great", "mistake", "miss", "blunder"].includes(m.classification)) continue;
+      const pt = pts[i + 1];
+      if (!pt) continue;
+      dots += `<circle cx="${pt.x.toFixed(1)}" cy="${pt.y.toFixed(1)}" r="3.4" fill="${m.class_color}" stroke="rgba(8,11,18,0.85)" stroke-width="1.2" />`;
+    }
+
+    el.summaryEvalChart.innerHTML = `
+      <path d="${blackAreaD}" fill="rgba(8, 12, 22, 0.42)" />
+      <path d="${whiteAreaD}" fill="rgba(248, 250, 252, 0.84)" />
+      <line x1="0" y1="${midY}" x2="${W}" y2="${midY}" stroke="rgba(255,255,255,0.26)" stroke-width="1" stroke-dasharray="3 3" />
+      <path d="${lineD}" fill="none" stroke="rgba(224, 164, 88, 0.85)" stroke-width="1.6" />
+      ${dots}
+    `;
+  }
+
   function renderSummary() {
     if (!state.summary) {
       el.summaryEmpty.classList.remove("hidden");
@@ -1963,35 +3731,80 @@
     el.summaryElapsed.textContent = `${s.elapsed_seconds} sn`;
     el.summaryNameWhite.textContent = s.white.name;
     el.summaryNameBlack.textContent = s.black.name;
-    el.summaryAccWhite.textContent = `${s.white.accuracy}%`;
-    el.summaryAccBlack.textContent = `${s.black.accuracy}%`;
-    el.summaryAcplWhite.textContent = `ACPL: ${s.white.acpl}`;
-    el.summaryAcplBlack.textContent = `ACPL: ${s.black.acpl}`;
 
-    el.miniAccW.textContent = `${s.white.accuracy}%`;
-    el.miniAccB.textContent = `${s.black.accuracy}%`;
+    const wAccNum = Number(s.white.accuracy || 0);
+    const bAccNum = Number(s.black.accuracy || 0);
+    el.summaryAccWhite.textContent = wAccNum.toFixed(1);
+    el.summaryAccBlack.textContent = bAccNum.toFixed(1);
+    el.summaryAcplWhite.textContent = `${s.white.acpl} cp · ${s.white.moves || 0} hm`;
+    el.summaryAcplBlack.textContent = `${s.black.acpl} cp · ${s.black.moves || 0} hm`;
 
-    const circ = 2 * Math.PI * 42;
-    el.ringWhite.style.strokeDashoffset = circ * (1 - s.white.accuracy / 100);
-    el.ringBlack.style.strokeDashoffset = circ * (1 - s.black.accuracy / 100);
+    el.miniAccW.textContent = `${wAccNum.toFixed(1)}%`;
+    el.miniAccB.textContent = `${bAccNum.toFixed(1)}%`;
 
-    // Breakdown rows
+    // Coach avatar & verdict + white/black piece emblem tiles
+    const coach = getCurrentCoach();
+    if (el.grCoachAv && coach) el.grCoachAv.innerHTML = coach.avatar;
+    if (el.grCoachVerdict) el.grCoachVerdict.textContent = buildReviewVerdict(s);
+    if (el.grWhiteTile && window.CHESS_PIECES?.P) el.grWhiteTile.innerHTML = window.CHESS_PIECES.P;
+    if (el.grBlackTile && window.CHESS_PIECES?.p) el.grBlackTile.innerHTML = window.CHESS_PIECES.p;
+
+    // Estimated Game Performance Rating (Oyun Puanı — anchored to PGN Elo when available!)
+    const resStr = state.headers?.Result || "*";
+    const wHdrElo = parseHeaderElo(state.headers?.WhiteElo);
+    const bHdrElo = parseHeaderElo(state.headers?.BlackElo);
+    const wPerf = estimateGameRating(s.white, {
+      isWinner: resStr === "1-0",
+      isLoser: resStr === "0-1",
+      myElo: wHdrElo,
+      oppElo: bHdrElo,
+      totalMoves: s.white.moves,
+    });
+    const bPerf = estimateGameRating(s.black, {
+      isWinner: resStr === "0-1",
+      isLoser: resStr === "1-0",
+      myElo: bHdrElo,
+      oppElo: wHdrElo,
+      totalMoves: s.black.moves,
+    });
+    if (el.summaryPerfWhite) el.summaryPerfWhite.textContent = String(wPerf);
+    if (el.summaryPerfBlack) el.summaryPerfBlack.textContent = String(bPerf);
+
+    renderSummaryEvalChart();
+
+    // Symmetrical 4-Column Chess.com-style Move Quality Breakdown
     el.breakdownTable.innerHTML = "";
     for (const cls of CLASS_ORDER) {
       const wCnt = s.white.counts[cls.key] || 0;
       const bCnt = s.black.counts[cls.key] || 0;
+      const alwaysShow = cls.primary || (cls.key === "brilliant" && (wCnt > 0 || bCnt > 0));
+      if (!grExpanded && !alwaysShow) continue;
+
       const row = document.createElement("div");
-      row.className = "bd-row";
+      row.className = "gr-bd-row";
       row.innerHTML = `
-        <span class="bd-count" style="color:${wCnt ? cls.color : "var(--text-muted)"}">${wCnt}</span>
-        <span class="bd-center">
-          <span class="mini-badge" style="background:${cls.color}">${cls.symbol}</span>
-          <span>${cls.label}</span>
-        </span>
-        <span class="bd-count" style="color:${bCnt ? cls.color : "var(--text-muted)"}">${bCnt}</span>
+        <span class="gr-bd-label">${cls.label}</span>
+        <button type="button" class="gr-bd-num ${wCnt === 0 ? "zero" : ""}" data-side="white" data-cls="${cls.key}" style="color:${wCnt ? cls.color : "var(--text-muted)"}">${wCnt}</button>
+        <span class="gr-bd-icon" style="background:${cls.color}" title="${cls.label}">${cls.symbol}</span>
+        <button type="button" class="gr-bd-num ${bCnt === 0 ? "zero" : ""}" data-side="black" data-cls="${cls.key}" style="color:${bCnt ? cls.color : "var(--text-muted)"}">${bCnt}</button>
       `;
+      row.querySelectorAll(".gr-bd-num:not(.zero)").forEach((btn) => {
+        btn.title = `${btn.dataset.side === "white" ? s.white.name : s.black.name} — ilk ${cls.label} hamlesine git`;
+        btn.addEventListener("click", () => {
+          const hit = state.moves.find(
+            (m) => m && m.color === btn.dataset.side && m.classification === btn.dataset.cls
+          );
+          if (hit) {
+            switchTab("analysis");
+            goToPly(hit.ply);
+          }
+        });
+      });
       el.breakdownTable.appendChild(row);
     }
+
+    el.grExpandBtn?.classList.toggle("expanded", grExpanded);
+    el.grAcplStrip?.classList.toggle("hidden", !grExpanded);
 
     // Key moments
     el.momentsList.innerHTML = "";
@@ -2021,6 +3834,11 @@
   // --- Navigation (Left Rail Views + Analysis Sub-tabs) ---
   function updateHeaderTitle() {
     if (!el.headerModeTitle) return;
+    if (state.pvpActive) {
+      const tag = state.pvpMode === "room" && state.pvpRoomCode ? `Oda ${state.pvpRoomCode}` : "1v1";
+      el.headerModeTitle.textContent = `Arkadaşla VS · ${state.pvpWhiteName} vs ${state.pvpBlackName} (${tag})`;
+      return;
+    }
     if (state.vsActive && state.vsOpponent) {
       el.headerModeTitle.textContent = `VS Maç · ${state.vsOpponent.name} (${state.vsOpponent.elo} Elo)`;
       return;
@@ -2048,6 +3866,10 @@
     state.vsActive = false;
     state.vsThinking = false;
     state.vsHintArrow = null;
+    state.vsOptimisticMove = null;
+    state.premoveQueue = [];
+    state.premoveSelectedSq = null;
+    clearUserDrawings(false);
     el.vsStatusText?.classList.remove("thinking");
     el.vsRetryBanner?.classList.add("hidden");
     el.vsMatchView.classList.add("hidden");
@@ -2072,6 +3894,9 @@
     if (viewName !== "vs" && state.vsActive) {
       exitVsToLobby();
     }
+    if (viewName !== "vs" && state.pvpActive) {
+      exitPvpToLobby({ silent: true });
+    }
     if (viewName !== "puzzles" && state.puzzleActive) {
       state.puzzleSeq++;
       state.puzzleActive = false;
@@ -2080,6 +3905,9 @@
       state.puzzleHighlightSq = null;
     }
     state.activeView = viewName;
+    if (!state.sidePanelOpen) {
+      setSidePanelOpen(true);
+    }
     document.querySelectorAll(".rail-btn").forEach((b) => {
       b.classList.toggle("active", b.dataset.view === viewName);
     });
@@ -2208,6 +4036,7 @@
           depth: state.depth,
           time_per_move: state.timePerMove,
           threads: state.threads,
+          hash_mb: 256,
           multipv: state.multipv,
           job_id: jobId,
         }),
@@ -2301,7 +4130,9 @@
       renderCoachCard();
       renderCurrentPv();
       loadHistoryList();
-      showToast(`Analiz tamamlandı ve geçmişe kaydedildi! (${data.elapsed_seconds} sn)`);
+      // Auto-open the transparent Oyun İncelemesi scorecard right when Stockfish finishes!
+      switchTab("summary");
+      showToast(`Oyun İncelemesi hazır! (${data.elapsed_seconds} sn)`);
     } else if (event === "cancelled") {
       showToast("Analiz durduruldu.");
     } else if (event === "error") {
@@ -2345,6 +4176,7 @@
     renderSummary();
     renderOpeningsList();
     if (state.activeLesson) renderLessonSteps();
+    if (state.pvpActive) renderPvpMoves();
     updateExploreBanner();
     if (state.moves.length === 0 && state.draftMoves.length > 0) {
       syncDraftToTextarea();
@@ -2362,7 +4194,7 @@
         el.engineStatus.classList.add("ready");
         el.engineStatusText.textContent = `${data.engine.name} Hazır · ${cpu} Çekirdek`;
         el.threadsSlider.max = Math.min(16, cpu);
-        const defThreads = Math.max(1, Math.min(6, Math.floor(cpu / 2)));
+        const defThreads = Math.max(2, Math.min(8, Math.floor(cpu / 2)));
         state.threads = defThreads;
         el.threadsSlider.value = defThreads;
         el.threadsVal.textContent = defThreads;
@@ -2378,6 +4210,8 @@
 
     bindEvents();
     bindChartInteraction();
+    initEmoteTray();
+    initWhitePressFlash();
     restoreVisualAndVoicePrefs();
     renderCoachPersona();
     renderCustomizeStudio();
@@ -2401,6 +4235,20 @@
     const savedPlat = localStorage.getItem("sf_import_plat");
     if (savedUser) el.importUsername.value = savedUser;
     if (savedPlat === "lichess") setImportPlatform("lichess");
+
+    // Auto-detect Friend VS Room invite link (?oda=XXXXXX)
+    try {
+      const inviteCode = (new URLSearchParams(window.location.search).get("oda") || "").trim().toUpperCase();
+      if (inviteCode && inviteCode.length >= 4) {
+        switchView("vs");
+        setVsLobbySubTab("friend");
+        setPvpLobbyMode("room");
+        if (el.pvpJoinCodeInput) el.pvpJoinCodeInput.value = inviteCode;
+        showToast(`Davet odası (${inviteCode}) hazır — adını yazıp Katıl'a tıkla!`);
+      }
+    } catch {
+      // ignore
+    }
   }
 
   function setPieceSet(setName) {
@@ -2446,6 +4294,30 @@
   }
 
   function renderCustomizeStudio() {
+    // 0. Chrome-style Categorized Background Picker (Dünya, Şehir Manzaraları, Düz Renkler, Stüdyo)
+    if (el.backdropPickerGrid) {
+      el.backdropPickerGrid.innerHTML = "";
+      const list =
+        state.backdropCategory === "all"
+          ? STUDIO_BACKDROPS
+          : STUDIO_BACKDROPS.filter((b) => b.cat === state.backdropCategory);
+      for (const bg of list) {
+        const btn = document.createElement("button");
+        btn.className = `backdrop-opt ${state.studioBackdrop === bg.id ? "active" : ""}`;
+        btn.innerHTML = `
+          <div class="backdrop-swatch" style="background:${bg.preview};background-size:cover;background-position:center;">
+            <span class="backdrop-cat-tag ${bg.isLive ? "live" : ""}">${bg.catLabel}</span>
+          </div>
+          <span class="backdrop-name">${bg.name}</span>
+        `;
+        btn.addEventListener("click", () => {
+          setStudioBackdrop(bg.id);
+          showToast(`Arka plan: ${bg.name}`);
+        });
+        el.backdropPickerGrid.appendChild(btn);
+      }
+    }
+
     // 1. Coaches grid
     if (el.coachPickerGrid && window.CHESS_COACHES) {
       el.coachPickerGrid.innerHTML = "";
@@ -2519,6 +4391,8 @@
     });
     if (el.prefCoords) el.prefCoords.checked = state.showCoords;
     if (el.prefLegalHints) el.prefLegalHints.checked = state.showLegalHints;
+    if (el.prefPremove) el.prefPremove.checked = state.premoveEnabled;
+    if (el.prefPremoveRightClick) el.prefPremoveRightClick.checked = state.premoveRightClick;
   }
 
   // --- Interactive Turkish Openings Trainer ---
@@ -2649,6 +4523,7 @@
     const clamped = Math.max(0, Math.min(state.activeLesson.steps.length, targetPly));
     state.lessonPly = clamped;
     state.selectedSq = null;
+    clearUserDrawings(false);
 
     let animSpec = null;
     if (clamped === prev + 1 && clamped > 0) {
@@ -2766,6 +4641,7 @@
           tagColor: "#22c55e",
           speak: true,
         });
+        showCoachEmote("king_ten", "10 / 10 Açılış!", { confetti: true, duration: 3600 });
       }
     }, pracDelay);
   }
@@ -2801,6 +4677,7 @@
           tagColor: "#22c55e",
           speak: true,
         });
+        showCoachEmote("king_ten", "10 / 10 Hatasız!", { confetti: true, duration: 3600 });
         showToast("Açılış pratiğini hatasız tamamladın!");
       } else {
         const praise = coach.practiceRight[state.lessonPly % coach.practiceRight.length];
@@ -2809,6 +4686,9 @@
           tagColor: "#22c55e",
           speak: true,
         });
+        if (state.lessonPly % 2 === 1) {
+          showCoachEmote("king_applause", "Süper Hamle!", { duration: 2100 });
+        }
         maybeAutoPlayOpponentInPractice();
       }
     } else {
@@ -2819,6 +4699,7 @@
         tagColor: "#fb923c",
         speak: true,
       });
+      showCoachEmote("king_shock", "Tekrar Dene!", { duration: 2400 });
       renderBoard();
     }
   }
@@ -2831,16 +4712,25 @@
   }
 
   function restoreVisualAndVoicePrefs() {
-    state.boardTheme = localStorage.getItem("sf_board_theme") || "theme-vintage";
+    if (!localStorage.getItem("sf_live_earth_applied_v1")) {
+      localStorage.setItem("sf_live_earth_applied_v1", "1");
+      localStorage.setItem("sf_studio_backdrop", "bg-live-earth");
+    }
+    state.studioBackdrop = localStorage.getItem("sf_studio_backdrop") || "bg-live-earth";
+    state.boardTheme = localStorage.getItem("sf_board_theme") || "theme-oak-club";
     state.showCoords = localStorage.getItem("sf_show_coords") !== "0";
     state.showLegalHints = localStorage.getItem("sf_show_legal") !== "0";
+    state.sidePanelOpen = localStorage.getItem("sf_side_panel_open") !== "0";
+    state.premoveEnabled = localStorage.getItem("sf_premove_enabled") !== "0";
+    state.premoveRightClick = localStorage.getItem("sf_premove_rightclick") !== "0";
     const savedSpeed = parseInt(localStorage.getItem("sf_anim_speed") || "220", 10);
     if (!Number.isNaN(savedSpeed)) state.animSpeedMs = savedSpeed;
+    setSoundPack(localStorage.getItem("sf_sound_pack") || "studio", { silent: true });
     setVsBotSpeed(localStorage.getItem("sf_vs_speed") || "normal");
 
     applyBodyThemeClasses();
 
-    const savedPieces = localStorage.getItem("sf_piece_set") || "vintage";
+    const savedPieces = localStorage.getItem("sf_piece_set") || "staunton_pro";
     if (window.PIECE_SETS?.[savedPieces]) {
       state.pieceSet = savedPieces;
       window.CHESS_PIECES = window.PIECE_SETS[savedPieces];
@@ -2990,6 +4880,661 @@
 
       el.customSlotsList.appendChild(row);
     }
+  }
+
+  // --- FRIEND 1v1 VS SYSTEM (ARKADAŞLA VS — Local Pass & Play + Live Invite Room) ---
+  // Strict Fair-Play Blind Mode: Hides Eval Bar & Coach Commentary completely during the match.
+  // Both return ONLY when the match ends and the user explicitly clicks "Maçı İncele"!
+  const PVP_TIME_MS = {
+    none: [0, 0],
+    "1+0": [60_000, 0],
+    "3+2": [180_000, 2_000],
+    "5+0": [300_000, 0],
+    "10+0": [600_000, 0],
+    "15+10": [900_000, 10_000],
+  };
+
+  function formatClockMs(ms) {
+    const clamped = Math.max(0, Math.ceil(ms / 1000));
+    const m = Math.floor(clamped / 60);
+    const s = clamped % 60;
+    return `${String(m).padStart(2, "0")}:${String(s).padStart(2, "0")}`;
+  }
+
+  function renderPvpClocks() {
+    if (!el.topClockBadge || !el.bottomClockBadge) return;
+    if (!state.pvpActive || !state.pvpHasClock) {
+      el.topClockBadge.classList.add("hidden");
+      el.bottomClockBadge.classList.add("hidden");
+      return;
+    }
+    const topIsWhite = state.flipped;
+    const topMs = topIsWhite ? state.pvpWhiteMs : state.pvpBlackMs;
+    const botMs = topIsWhite ? state.pvpBlackMs : state.pvpWhiteMs;
+    const { turn } = parseFenBoard(state.pvpFen);
+    const activeRunning = !state.pvpGameOver && (state.pvpMode === "local" || state.pvpRoomStatus === "playing");
+    const topActive = activeRunning && ((topIsWhite && turn === "white") || (!topIsWhite && turn === "black"));
+    const botActive = activeRunning && !topActive;
+
+    el.topClockBadge.textContent = formatClockMs(topMs);
+    el.bottomClockBadge.textContent = formatClockMs(botMs);
+    el.topClockBadge.classList.remove("hidden");
+    el.bottomClockBadge.classList.remove("hidden");
+    el.topClockBadge.classList.toggle("active-turn", topActive);
+    el.bottomClockBadge.classList.toggle("active-turn", botActive);
+    el.topClockBadge.classList.toggle("low-time", topMs > 0 && topMs <= 20_000);
+    el.bottomClockBadge.classList.toggle("low-time", botMs > 0 && botMs <= 20_000);
+  }
+
+  function stopPvpTimers() {
+    if (state.pvpClockTimer) {
+      clearInterval(state.pvpClockTimer);
+      state.pvpClockTimer = null;
+    }
+    if (state.pvpPollTimer) {
+      clearTimeout(state.pvpPollTimer);
+      state.pvpPollTimer = null;
+    }
+  }
+
+  function startPvpClockLoop() {
+    if (state.pvpClockTimer) clearInterval(state.pvpClockTimer);
+    if (!state.pvpHasClock) return;
+    state.pvpLastTickAt = performance.now();
+    state.pvpClockTimer = setInterval(() => {
+      if (!state.pvpActive || state.pvpGameOver || !state.pvpHasClock || !state.pvpClockStarted) {
+        state.pvpLastTickAt = performance.now();
+        renderPvpClocks();
+        return;
+      }
+      if (state.pvpMode === "room" && state.pvpRoomStatus !== "playing") {
+        state.pvpLastTickAt = performance.now();
+        renderPvpClocks();
+        return;
+      }
+      const now = performance.now();
+      const dt = Math.max(0, now - state.pvpLastTickAt);
+      state.pvpLastTickAt = now;
+      const { turn } = parseFenBoard(state.pvpFen);
+      if (turn === "white") {
+        state.pvpWhiteMs = Math.max(0, state.pvpWhiteMs - dt);
+        if (state.pvpWhiteMs <= 0 && state.pvpMode === "local") {
+          finishLocalPvpGame("0-1", "timeout");
+        }
+      } else {
+        state.pvpBlackMs = Math.max(0, state.pvpBlackMs - dt);
+        if (state.pvpBlackMs <= 0 && state.pvpMode === "local") {
+          finishLocalPvpGame("1-0", "timeout");
+        }
+      }
+      renderPvpClocks();
+    }, 120);
+  }
+
+  function showPvpLobbyError(msg) {
+    if (!el.pvpLobbyError) return;
+    if (!msg) {
+      el.pvpLobbyError.classList.add("hidden");
+      return;
+    }
+    el.pvpLobbyError.textContent = msg;
+    el.pvpLobbyError.classList.remove("hidden");
+  }
+
+  function setVsLobbySubTab(sub) {
+    state.vsSubTab = sub;
+    $("vsSubBots")?.classList.toggle("active", sub === "bots");
+    $("vsSubGm")?.classList.toggle("active", sub === "gm");
+    $("vsSubFriend")?.classList.toggle("active", sub === "friend");
+    el.vsBotGrid?.classList.toggle("hidden", sub !== "bots");
+    el.vsGmList?.classList.toggle("hidden", sub !== "gm");
+    el.vsFriendPane?.classList.toggle("hidden", sub !== "friend");
+    el.vsBotSettingsGrid?.classList.toggle("hidden", sub === "friend");
+  }
+
+  function setPvpLobbyMode(mode) {
+    showPvpLobbyError("");
+    $("pvpModeLocalBtn")?.classList.toggle("active", mode === "local");
+    $("pvpModeRoomBtn")?.classList.toggle("active", mode === "room");
+    el.pvpLocalForm?.classList.toggle("hidden", mode !== "local");
+    el.pvpRoomForm?.classList.toggle("hidden", mode !== "room");
+  }
+
+  function formatPvpTerminationText(result, termination) {
+    const wName = state.pvpWhiteName || "Beyaz";
+    const bName = state.pvpBlackName || "Siyah";
+    const reasonMap = {
+      checkmate: "Şah Mat!",
+      timeout: "Süre Bitti!",
+      resign: "Teslim",
+      stalemate: "Pat (Beraberlik)",
+      agreement: "Anlaşmalı Beraberlik",
+      insufficient: "Yetersiz Materyal (Beraberlik)",
+      repetition: "Üç Kez Tekrar (Beraberlik)",
+      fifty_moves: "50 Hamle Kuralı (Beraberlik)",
+    };
+    const rLabel = reasonMap[termination] || "";
+    if (result === "1-0") return `🏆 ${wName} (Beyaz) Kazandı${rLabel ? ` — ${rLabel}` : "!"}`;
+    if (result === "0-1") return `🏆 ${bName} (Siyah) Kazandı${rLabel ? ` — ${rLabel}` : "!"}`;
+    return `🤝 Maç Berabere Bitti (½-½)${rLabel ? ` — ${rLabel}` : ""}`;
+  }
+
+  function renderPvpMoves() {
+    if (!el.pvpMovesWrap) return;
+    if (!state.pvpMoves.length) {
+      el.pvpMovesWrap.innerHTML = `<div class="moves-empty">${
+        state.pvpMode === "room" && state.pvpRoomStatus === "waiting"
+          ? "Arkadaşın odaya katıldığında maç başlayacak…"
+          : "İlk hamle bekleniyor…"
+      }</div>`;
+      return;
+    }
+    const frag = document.createDocumentFragment();
+    for (let i = 0; i < state.pvpMoves.length; i += 2) {
+      const wm = state.pvpMoves[i];
+      const bm = state.pvpMoves[i + 1];
+      const row = document.createElement("div");
+      row.className = "pvp-move-row";
+      const wLatest = i === state.pvpMoves.length - 1 ? "latest" : "";
+      const bLatest = bm && i + 1 === state.pvpMoves.length - 1 ? "latest" : "";
+      row.innerHTML = `
+        <span class="pvp-move-num">${wm.move_number}.</span>
+        <span class="pvp-move-san ${wLatest}">${fmtMove(wm)}</span>
+        <span class="pvp-move-san ${bLatest}">${bm ? fmtMove(bm) : ""}</span>
+      `;
+      frag.appendChild(row);
+    }
+    el.pvpMovesWrap.innerHTML = "";
+    el.pvpMovesWrap.appendChild(frag);
+    el.pvpMovesWrap.scrollTop = el.pvpMovesWrap.scrollHeight;
+  }
+
+  function renderPvpHeaderAndControls() {
+    if (!state.pvpActive) return;
+    el.pvpMatchupTitle.textContent = `${state.pvpWhiteName} vs ${state.pvpBlackName}`;
+    el.pvpModeBadge.textContent =
+      state.pvpMode === "room" ? `Canlı Oda · ${state.pvpRoomCode}` : "Aynı Cihaz · 1v1";
+
+    const { turn } = parseFenBoard(state.pvpFen);
+    const turnName = turn === "white" ? `${state.pvpWhiteName} (Beyaz)` : `${state.pvpBlackName} (Siyah)`;
+
+    if (state.pvpMode === "room" && state.pvpRoomStatus === "waiting") {
+      el.pvpStatusText.textContent = "Arkadaşının katılması bekleniyor…";
+    } else if (state.pvpGameOver) {
+      el.pvpStatusText.textContent = "Maç tamamlandı";
+    } else if (state.pvpMode === "room") {
+      el.pvpStatusText.textContent =
+        turn === state.pvpMyColor ? `Sıra sende (${turn === "white" ? "Beyaz" : "Siyah"})` : `Rakip düşünüyor (${turnName})`;
+    } else {
+      el.pvpStatusText.textContent = `Sıra: ${turnName}`;
+    }
+
+    const isWaiting = state.pvpMode === "room" && state.pvpRoomStatus === "waiting";
+    el.pvpWaitingBox?.classList.toggle("hidden", !isWaiting);
+    if (isWaiting && el.pvpRoomCodeDisplay) {
+      el.pvpRoomCodeDisplay.textContent = state.pvpRoomCode;
+      const lanIp = state.pvpNetInfo?.lan_ip || "";
+      const port = state.pvpNetInfo?.port || window.location.port || 8765;
+      const isLocal = ["127.0.0.1", "localhost"].includes(window.location.hostname);
+      if (isLocal && lanIp && el.pvpLanLinkRow && el.pvpLanLinkText) {
+        el.pvpLanLinkText.textContent = `Wi-Fi: http://${lanIp}:${port}/?oda=${state.pvpRoomCode}`;
+        el.pvpLanLinkRow.classList.remove("hidden");
+      } else {
+        el.pvpLanLinkRow?.classList.add("hidden");
+      }
+    }
+
+    const showDrawBanner =
+      state.pvpMode === "room" &&
+      !state.pvpGameOver &&
+      state.pvpDrawOfferBy &&
+      state.pvpDrawOfferBy !== state.pvpMyColor;
+    el.pvpDrawOfferBanner?.classList.toggle("hidden", !showDrawBanner);
+
+    el.pvpResultBanner?.classList.toggle("hidden", !state.pvpGameOver);
+    if (state.pvpGameOver) {
+      el.pvpResultTitle.textContent = formatPvpTerminationText(state.pvpResult, state.pvpTermination);
+      if (el.pvpReviewBtn) {
+        el.pvpReviewBtn.disabled = state.pvpMoves.length === 0;
+      }
+      if (el.pvpRematchBtn) {
+        if (state.pvpMode === "room") {
+          const voted = state.pvpRematchVotes.includes(state.pvpMyColor);
+          el.pvpRematchBtn.textContent = voted
+            ? `Rövanş Bekleniyor (${state.pvpRematchVotes.length}/2)`
+            : state.pvpRematchVotes.length > 0
+              ? "Rövanşı Kabul Et!"
+              : "Rövanş";
+        } else {
+          el.pvpRematchBtn.textContent = "Rövanş (Renk Değiş)";
+        }
+      }
+    }
+
+    el.pvpUndoBtn?.classList.toggle("hidden", state.pvpMode === "room");
+    if (el.pvpUndoBtn) el.pvpUndoBtn.disabled = state.pvpMoves.length === 0 || state.pvpBusy;
+    if (el.pvpDrawBtn) el.pvpDrawBtn.disabled = state.pvpGameOver || isWaiting;
+    if (el.pvpResignBtn) el.pvpResignBtn.disabled = state.pvpGameOver || isWaiting;
+  }
+
+  function enterPvpBlindUi() {
+    stopAutoplay();
+    stopSpeaking();
+    clearUserDrawings(false);
+    clearPremoves(false);
+    if (el.coachEmotePopup) el.coachEmotePopup.classList.add("hidden");
+    if (el.coachEmoteTray) el.coachEmoteTray.classList.add("hidden");
+    if (state.vsActive) exitVsToLobby();
+
+    state.pvpActive = true;
+    state.selectedSq = null;
+    el.vsLobby.classList.add("hidden");
+    el.vsMatchView.classList.add("hidden");
+    el.pvpMatchView.classList.remove("hidden");
+    applyBodyThemeClasses();
+    updateHeaderTitle();
+  }
+
+  function exitPvpToLobby({ silent = false } = {}) {
+    stopPvpTimers();
+    state.pvpActive = false;
+    state.pvpBusy = false;
+    state.pvpGameOver = false;
+    state.pvpHasClock = false;
+    state.pvpRoomCode = "";
+    state.pvpRoomToken = "";
+    state.pvpMyColor = null;
+    state.pvpRoomStatus = "idle";
+    state.pvpDrawOfferBy = null;
+    state.pvpRematchVotes = [];
+    clearUserDrawings(false);
+
+    el.pvpMatchView?.classList.add("hidden");
+    el.vsLobby?.classList.remove("hidden");
+    applyBodyThemeClasses();
+    renderPvpClocks();
+
+    if (!silent) {
+      if (state.moves.length === 0) {
+        state.headers = { White: "Beyaz", Black: "Siyah", Event: "Satranç Stüdyosu", Result: "*" };
+        state.flipped = false;
+      }
+      updateHeaderTitle();
+      renderBoard();
+      refreshLegalMoves();
+    }
+  }
+
+  function startLocalPvpMatch({ swapNames = false } = {}) {
+    showPvpLobbyError("");
+    let wName = (el.pvpWhiteName?.value || "").trim() || "Oyuncu 1";
+    let bName = (el.pvpBlackName?.value || "").trim() || "Oyuncu 2";
+    if (swapNames) {
+      [wName, bName] = [state.pvpBlackName, state.pvpWhiteName];
+      if (el.pvpWhiteName) el.pvpWhiteName.value = wName;
+      if (el.pvpBlackName) el.pvpBlackName.value = bName;
+    }
+    const tc = el.pvpLocalTime?.value || "none";
+    const [baseMs, incMs] = PVP_TIME_MS[tc] || [0, 0];
+
+    stopPvpTimers();
+    state.pvpMode = "local";
+    state.pvpWhiteName = wName;
+    state.pvpBlackName = bName;
+    state.pvpAutoFlip = !!el.pvpAutoFlip?.checked;
+    state.pvpTimeControl = tc;
+    state.pvpHasClock = baseMs > 0;
+    state.pvpBaseMs = baseMs;
+    state.pvpIncMs = incMs;
+    state.pvpWhiteMs = baseMs;
+    state.pvpBlackMs = baseMs;
+    state.pvpClockStarted = false;
+    state.pvpFen = START_FEN;
+    state.pvpMoves = [];
+    state.pvpGameOver = false;
+    state.pvpResult = "*";
+    state.pvpTermination = "";
+    state.pvpRoomStatus = "playing";
+    state.pvpDrawOfferBy = null;
+    state.flipped = false;
+    state.legalMoves = START_WHITE_LEGAL_MOVES;
+    state.headers = {
+      White: wName,
+      Black: bName,
+      Event: "Arkadaşla VS (Aynı Cihaz)",
+      Result: "*",
+    };
+
+    enterPvpBlindUi();
+    renderPvpHeaderAndControls();
+    renderPvpMoves();
+    renderBoard();
+    playSound("game_start");
+    if (state.pvpHasClock) startPvpClockLoop();
+    refreshLegalMoves();
+  }
+
+  function finishLocalPvpGame(result, termination) {
+    state.pvpGameOver = true;
+    state.pvpResult = result;
+    state.pvpTermination = termination;
+    state.headers.Result = result;
+    state.legalMoves = {};
+    stopPvpTimers();
+    playSound("game_end");
+    renderPvpHeaderAndControls();
+    renderBoard();
+  }
+
+  async function createPvpRoom() {
+    showPvpLobbyError("");
+    const hostName = (el.pvpHostName?.value || "").trim() || "Oyuncu 1";
+    const tc = el.pvpRoomTime?.value || "none";
+    try {
+      const res = await fetch("/api/pvp/create", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          host_name: hostName,
+          color_pref: state.pvpHostColor || "white",
+          time_control: tc,
+        }),
+      });
+      const data = await res.json();
+      if (!data.ok) throw new Error(data.error || "Oda kurulamadı.");
+      state.pvpMode = "room";
+      state.pvpRoomCode = data.room.code;
+      state.pvpRoomToken = data.token;
+      state.pvpNetInfo = data.net || null;
+      state.pvpRoomVersion = 0;
+      enterPvpBlindUi();
+      applyPvpRoomSnapshot(data.room, { isInitial: true });
+      schedulePvpPoll();
+      showToast(`Oda kuruldu: ${data.room.code} — linki arkadaşına gönder!`);
+    } catch (err) {
+      showPvpLobbyError(err.message || "Oda oluşturulamadı.");
+    }
+  }
+
+  async function joinPvpRoom() {
+    showPvpLobbyError("");
+    const code = (el.pvpJoinCodeInput?.value || "").trim().toUpperCase();
+    const guestName = (el.pvpGuestName?.value || "").trim() || "Oyuncu 2";
+    if (!code) {
+      showPvpLobbyError("Lütfen arkadaşının paylaştığı oda kodunu gir.");
+      return;
+    }
+    try {
+      const res = await fetch("/api/pvp/join", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ code, guest_name: guestName }),
+      });
+      const data = await res.json();
+      if (!data.ok) throw new Error(data.error || "Odaya katılınamadı.");
+      state.pvpMode = "room";
+      state.pvpRoomCode = data.room.code;
+      state.pvpRoomToken = data.token;
+      state.pvpNetInfo = data.net || null;
+      state.pvpRoomVersion = 0;
+      enterPvpBlindUi();
+      applyPvpRoomSnapshot(data.room, { isInitial: true });
+      schedulePvpPoll();
+      showToast(`${data.room.code} odasına katıldın — iyi oyunlar!`);
+    } catch (err) {
+      showPvpLobbyError(err.message || "Odaya katılınamadı.");
+    }
+  }
+
+  function applyPvpRoomSnapshot(room, { isInitial = false } = {}) {
+    const prevMoveCount = state.pvpMoves.length;
+    const prevFen = state.pvpFen;
+    const prevMyColor = state.pvpMyColor;
+    const wasWaiting = state.pvpRoomStatus === "waiting";
+
+    state.pvpRoomCode = room.code;
+    state.pvpRoomStatus = room.status;
+    state.pvpMyColor = room.my_color;
+    state.pvpWhiteName = room.white_name;
+    state.pvpBlackName = room.black_name;
+    state.pvpHasClock = !!room.has_clock;
+    state.pvpClockStarted = !!room.clock_started;
+    state.pvpWhiteMs = room.white_ms || 0;
+    state.pvpBlackMs = room.black_ms || 0;
+    state.pvpLastTickAt = performance.now();
+    state.pvpFen = room.fen;
+    state.pvpMoves = room.moves || [];
+    state.pvpGameOver = room.status === "finished";
+    state.pvpResult = room.result || "*";
+    state.pvpTermination = room.termination || "";
+    state.pvpDrawOfferBy = room.draw_offer_by || null;
+    state.pvpRematchVotes = room.rematch_votes || [];
+    state.legalMoves = room.legal_moves || {};
+    state.pvpRoomVersion = room.version || 0;
+    state.headers = {
+      White: room.white_name,
+      Black: room.black_name,
+      Event: `Arkadaşla VS (${room.code})`,
+      Result: room.result || "*",
+    };
+
+    if (isInitial || (prevMyColor && prevMyColor !== room.my_color)) {
+      state.flipped = room.my_color === "black";
+    }
+
+    if (wasWaiting && room.status === "playing") {
+      playSound("game_start");
+      showToast("Arkadaşın odaya katıldı — maç başladı!");
+    }
+
+    let animSpec = null;
+    if (!isInitial && state.pvpMoves.length === prevMoveCount + 1) {
+      const lm = state.pvpMoves[state.pvpMoves.length - 1];
+      const beforePieces = parseFenBoard(prevFen).pieces;
+      animSpec = {
+        from: lm.from,
+        to: lm.to,
+        rook: lm.is_castling ? getCastlingRookSquares(lm, false) : null,
+        isCapture: lm.is_capture,
+        capturedPiece: lm.is_capture ? beforePieces[lm.to] || null : null,
+        isCheckmate: lm.is_checkmate,
+      };
+      const isOppMv = Boolean(state.pvpMyColor && lm.color && lm.color !== state.pvpMyColor);
+      playSound(classifyMoveSoundType(lm, { isOpponent: isOppMv }));
+      if (lm.is_checkmate && state.soundPack === "chesscom") {
+        setTimeout(() => playSound("game_end"), 155);
+      }
+    } else if (!isInitial && room.status === "finished" && prevMoveCount === state.pvpMoves.length) {
+      playSound("game_end");
+    }
+
+    updateHeaderTitle();
+    renderPvpHeaderAndControls();
+    renderPvpMoves();
+    renderBoard(animSpec);
+    if (state.pvpHasClock && !state.pvpClockTimer && !state.pvpGameOver) {
+      startPvpClockLoop();
+    }
+  }
+
+  function schedulePvpPoll() {
+    if (state.pvpPollTimer) clearTimeout(state.pvpPollTimer);
+    if (!state.pvpActive || state.pvpMode !== "room" || !state.pvpRoomCode) return;
+    const delay = state.pvpGameOver ? 1100 : 550;
+    state.pvpPollTimer = setTimeout(async () => {
+      if (!state.pvpActive || state.pvpMode !== "room") return;
+      try {
+        const res = await fetch(
+          `/api/pvp/room/${encodeURIComponent(state.pvpRoomCode)}?token=${encodeURIComponent(state.pvpRoomToken)}`
+        );
+        const data = await res.json();
+        if (!state.pvpActive || state.pvpMode !== "room") return;
+        if (!data.ok) {
+          showToast("Oda kapatıldı.");
+          exitPvpToLobby();
+          return;
+        }
+        if (data.room.version !== state.pvpRoomVersion) {
+          applyPvpRoomSnapshot(data.room);
+        } else {
+          state.pvpWhiteMs = data.room.white_ms || state.pvpWhiteMs;
+          state.pvpBlackMs = data.room.black_ms || state.pvpBlackMs;
+          state.pvpLastTickAt = performance.now();
+          renderPvpClocks();
+        }
+      } catch {
+        // transient hiccup
+      }
+      schedulePvpPoll();
+    }, delay);
+  }
+
+  async function handlePvpBoardMove(uci) {
+    if (!state.pvpActive || state.pvpGameOver || state.pvpBusy) return;
+    state.selectedSq = null;
+    clearUserDrawings(false);
+
+    if (state.pvpMode === "local") {
+      const fenBefore = state.pvpFen;
+      const beforePieces = parseFenBoard(fenBefore).pieces;
+      state.pvpBusy = true;
+      try {
+        const res = await fetch("/api/pvp/local-move", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ fen: fenBefore, uci }),
+        });
+        const data = await res.json();
+        state.pvpBusy = false;
+        if (!data.ok || !state.pvpActive) {
+          renderBoard();
+          return;
+        }
+        const mv = data.move;
+        if (state.pvpHasClock) {
+          if (state.pvpClockStarted && state.pvpIncMs > 0) {
+            if (mv.color === "white") state.pvpWhiteMs += state.pvpIncMs;
+            else state.pvpBlackMs += state.pvpIncMs;
+          }
+          state.pvpClockStarted = true;
+          state.pvpLastTickAt = performance.now();
+        }
+        state.pvpFen = data.fen;
+        state.pvpMoves.push(mv);
+        state.legalMoves = data.legal_moves || {};
+
+        playSound(classifyMoveSoundType(mv, { isOpponent: mv.color === "black" }));
+        const animSpec = {
+          from: mv.from,
+          to: mv.to,
+          rook: mv.is_castling ? getCastlingRookSquares(mv, false) : null,
+          isCapture: mv.is_capture,
+          capturedPiece: mv.is_capture ? beforePieces[mv.to] || null : null,
+          isCheckmate: mv.is_checkmate,
+        };
+
+        if (data.game_over) {
+          finishLocalPvpGame(data.result, data.termination);
+        } else {
+          if (state.pvpAutoFlip) {
+            state.flipped = data.turn === "black";
+          }
+          renderPvpHeaderAndControls();
+        }
+        renderPvpMoves();
+        renderBoard(animSpec);
+      } catch {
+        state.pvpBusy = false;
+        renderBoard();
+      }
+      return;
+    }
+
+    if (state.pvpRoomStatus !== "playing") return;
+    const { turn } = parseFenBoard(state.pvpFen);
+    if (turn !== state.pvpMyColor) return;
+    state.pvpBusy = true;
+    try {
+      const res = await fetch("/api/pvp/move", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          code: state.pvpRoomCode,
+          token: state.pvpRoomToken,
+          uci,
+        }),
+      });
+      const data = await res.json();
+      state.pvpBusy = false;
+      if (!data.ok) {
+        showToast(data.error || "Hamle geçersiz.");
+        renderBoard();
+        return;
+      }
+      applyPvpRoomSnapshot(data.room);
+    } catch {
+      state.pvpBusy = false;
+      showToast("Hamle gönderilemedi.");
+      renderBoard();
+    }
+  }
+
+  async function sendPvpRoomAction(action) {
+    if (!state.pvpActive || state.pvpMode !== "room" || !state.pvpRoomCode) return;
+    try {
+      const res = await fetch("/api/pvp/action", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          code: state.pvpRoomCode,
+          token: state.pvpRoomToken,
+          action,
+        }),
+      });
+      const data = await res.json();
+      if (!data.ok) {
+        showToast(data.error || "İşlem başarısız.");
+        return;
+      }
+      if (data.room?.aborted) {
+        showToast("Oda iptal edildi.");
+        exitPvpToLobby();
+        return;
+      }
+      applyPvpRoomSnapshot(data.room);
+    } catch {
+      showToast("Sunucuya ulaşılamadı.");
+    }
+  }
+
+  function buildPvpPgn() {
+    const lines = [
+      `[Event "${state.pvpMode === "room" ? `Arkadaşla VS (${state.pvpRoomCode})` : "Arkadaşla VS"}"]`,
+      `[White "${state.pvpWhiteName}"]`,
+      `[Black "${state.pvpBlackName}"]`,
+      `[Result "${state.pvpResult || "*"}"]`,
+      "",
+    ];
+    const parts = [];
+    for (const m of state.pvpMoves) {
+      parts.push(m.color === "white" ? `${m.move_number}. ${m.san}` : m.san);
+    }
+    if (state.pvpResult && state.pvpResult !== "*") parts.push(state.pvpResult);
+    lines.push(parts.join(" ").trim());
+    return lines.join("\n");
+  }
+
+  function reviewPvpGame() {
+    if (!state.pvpMoves.length) {
+      showToast("İncelenecek hamle yok.");
+      return;
+    }
+    const pgn = buildPvpPgn();
+    exitPvpToLobby({ silent: true });
+    el.movesInput.value = pgn;
+    el.fenInput.value = "";
+    state.currentSource = "manual";
+    startAnalysis();
   }
 
   // --- VS MATCH ARENA (15 +200 Elo Bots + 10 Real Grandmasters + Live Dynamic Turkish Coach Chat) ---
@@ -3144,6 +5689,10 @@
     state.vsThinking = false;
     state.vsGameOver = false;
     state.vsHintArrow = null;
+    state.vsOptimisticMove = null;
+    state.premoveQueue = [];
+    state.premoveSelectedSq = null;
+    clearUserDrawings(false);
     state.selectedSq = null;
     state.legalMoves = state.vsUserColor === "white" ? START_WHITE_LEGAL_MOVES : {};
 
@@ -3176,6 +5725,7 @@
     }
 
     renderBoard();
+    playSound("game_start");
 
     if (state.vsUserColor === "black") {
       requestVsBotMove();
@@ -3185,18 +5735,45 @@
     }
   }
 
-  async function handleVsPlayerMove(uci) {
+  async function handleVsPlayerMove(uci, opts = {}) {
     if (!state.vsActive || state.vsThinking || state.vsGameOver) return;
     const { turn } = parseFenBoard(state.vsFen);
     if (turn !== state.vsUserColor) return;
 
+    const mySeq = state.vsMatchSeq;
     const fenBefore = state.vsFen;
     const beforePieces = parseFenBoard(fenBefore).pieces;
+    const fromSq = uci.slice(0, 2);
+    const toSq = uci.slice(2, 4);
+    const promo = uci.length > 4 ? uci[4] : null;
+    const movedPiece = beforePieces[fromSq];
+    const isCastleOpt =
+      (movedPiece === "K" || movedPiece === "k") &&
+      Math.abs(FILES.indexOf(fromSq[0]) - FILES.indexOf(toSq[0])) === 2;
+    const isCapOpt = !!beforePieces[toSq] || (movedPiece && movedPiece.toLowerCase() === "p" && fromSq[0] !== toSq[0]);
+
     state.selectedSq = null;
     state.vsHintArrow = null;
     state.vsThinking = true;
+    clearUserDrawings(false);
     el.vsRetryBanner?.classList.add("hidden");
-    el.vsStatusText.textContent = "Hamlen değerlendiriliyor…";
+
+    // Optimistic instant piece glide (0ms lag — lets user chain premoves immediately!)
+    state.vsOptimisticMove = { from: fromSq, to: toSq, uci, promotion: promo };
+    const optAnimSpec = {
+      from: fromSq,
+      to: toSq,
+      rook: isCastleOpt ? getCastlingRookSquares({ from: fromSq, to: toSq }, false) : null,
+      isCapture: isCapOpt,
+      capturedPiece: isCapOpt ? beforePieces[toSq] || null : null,
+      isCheckmate: false,
+    };
+    playSound(isCastleOpt ? "castle" : promo ? "promote" : isCapOpt ? "capture" : "move");
+    renderBoard(optAnimSpec);
+    updateVsPremoveStatus();
+    if (state.premoveQueue.length === 0) {
+      el.vsStatusText.textContent = opts.isPremove ? "Ön hamle oynandı — değerlendiriliyor…" : "Hamlen değerlendiriliyor…";
+    }
 
     try {
       const res = await fetch("/api/vs/player-move", {
@@ -3205,8 +5782,14 @@
         body: JSON.stringify({ fen: fenBefore, uci, opponent_id: state.vsOpponent.id }),
       });
       const data = await res.json();
+      if (!state.vsActive || mySeq !== state.vsMatchSeq) {
+        state.vsOptimisticMove = null;
+        return;
+      }
       if (!data.ok) {
+        state.vsOptimisticMove = null;
         state.vsThinking = false;
+        clearPremoves(false);
         el.vsStatusText.textContent = "Sıra sende!";
         showToast(data.error || "Hamle geçersiz veya değerlendirilemedi.");
         renderBoard();
@@ -3214,26 +5797,21 @@
       }
 
       const mv = data.move;
+      state.vsOptimisticMove = null;
       state.vsFen = data.fen;
       state.vsEval = mv.eval_after;
       state.legalMoves = data.legal_moves || {};
       state.vsHistory.push(mv);
 
-      const animSpec = {
-        from: mv.from,
-        to: mv.to,
-        rook: mv.is_castling ? getCastlingRookSquares(mv, false) : null,
-        isCapture: mv.is_capture,
-        capturedPiece: mv.is_capture ? beforePieces[mv.to] || null : null,
-        isCheckmate: mv.is_checkmate,
-      };
-      playMoveReactionSound(mv);
-      renderBoard(animSpec);
+      // Play special reaction sound if checkmate / blunder / brilliant (normal move already sounded optimistically)
+      if (mv.is_checkmate || mv.is_check || (mv.classification && state.customSounds[mv.classification])) {
+        playMoveReactionSound(mv);
+      }
+      renderBoard(mv.is_checkmate ? { from: mv.from, to: mv.to, isCapture: false, isCheckmate: true } : null);
       renderVsMovesStrip();
 
       const coach = getCurrentCoach();
-      const prefix = mv.classification === "book" ? "" : (coach?.movePrefix?.[mv.classification] || "");
-      const dynamicLine = `${prefix} ${mv.comment}`.trim();
+      const dynamicLine = (mv.comment || "").trim();
       const badgeHtml = `<span class="mini-badge" style="background:${mv.class_color}">${mv.class_symbol}</span>`;
       appendVsChat("coach", coach.name, coach.avatar, dynamicLine, badgeHtml);
       setStageCoachMessage(dynamicLine, {
@@ -3242,6 +5820,7 @@
         speak: true,
         queue: false,
       });
+      triggerMoveReactionEmote(mv, { isPlayerMove: true });
 
       if (data.opponent_banter) {
         appendVsChat("opponent", state.vsOpponent.name, window.getOpponentAvatar(state.vsOpponent), data.opponent_banter);
@@ -3260,7 +5839,9 @@
 
       await requestVsBotMove();
     } catch (err) {
+      state.vsOptimisticMove = null;
       state.vsThinking = false;
+      clearPremoves(false);
       el.vsStatusText.textContent = "Bağlantı hatası — hamleni tekrar deneyebilirsin.";
       showToast(`Hamle gönderilemedi: ${err?.message || "Sunucu hatası"}`);
       renderBoard();
@@ -3272,7 +5853,7 @@
     const mySeq = state.vsMatchSeq;
     state.vsThinking = true;
     el.vsRetryBanner?.classList.add("hidden");
-    el.vsStatusText.textContent = `${state.vsOpponent.name} düşünüyor…`;
+    updateVsPremoveStatus();
     el.vsStatusText.classList.add("thinking");
 
     const fenBefore = state.vsFen;
@@ -3335,7 +5916,7 @@
           capturedPiece: data.is_capture ? beforePieces[data.to] || null : null,
           isCheckmate: data.is_checkmate,
         };
-        playMoveReactionSound(data);
+        playMoveReactionSound(data, { isOpponent: true });
         renderBoard(animSpec);
         renderVsMovesStrip();
 
@@ -3367,7 +5948,7 @@
           ? (state.vsUserColor === "white" ? "0-1" : "1-0")
           : "1/2-1/2";
         finishVsMatch(resStr, data.is_checkmate ? "bot_win" : "draw");
-      } else {
+      } else if (!tryExecuteNextPremove()) {
         el.vsStatusText.textContent = "Sıra sende — hamleni oyna!";
       }
     } catch (err) {
@@ -3383,8 +5964,15 @@
   function finishVsMatch(resultStr, outcome) {
     state.vsGameOver = true;
     state.vsThinking = false;
+    state.vsOptimisticMove = null;
+    state.premoveQueue = [];
+    state.premoveSelectedSq = null;
     state.headers.Result = resultStr;
     el.vsResultBanner.classList.remove("hidden");
+    const lastVsMove = state.vsHistory[state.vsHistory.length - 1];
+    if (!lastVsMove?.is_checkmate) {
+      playSound("game_end");
+    }
 
     const opp = state.vsOpponent;
     let title = "Maç Berabere Bitti (½-½)";
@@ -3398,6 +5986,7 @@
         tagColor: "#22c55e",
         speak: true,
       });
+      showCoachEmote("king_win", "Şah Mat Zaferi! 🏆", { confetti: true, duration: 4500 });
     } else if (outcome === "bot_win") {
       title = `${opp.name} (${opp.elo} Elo) kazandı — Maçı analiz edip nerede kırıldığını görelim!`;
       setStageCoachMessage("Üzülme, her yenilgi en iyi derstir! 'Maçı Analiz Et' ile dönüm noktalarına birlikte bakalım.", {
@@ -3405,8 +5994,10 @@
         tagColor: "#f59e0b",
         speak: true,
       });
+      showCoachEmote("king_cry", "Mat Oldun 😭", { duration: 4200 });
     } else {
       setStageCoachMessage("Sağlam mücadele, maç berabere bitti!", { tag: "Beraberlik", tagColor: "#94a3b8" });
+      showCoachEmote("king_cool", "Berabere 🤝", { duration: 3000 });
     }
 
     el.vsResultTitle.textContent = title;
@@ -3428,7 +6019,13 @@
     const movesText = state.vsHistory
       .map((m) => (m.color === "white" ? `${m.move_number}. ${m.san}` : m.san))
       .join(" ");
-    const pgn = `[Event "${state.headers.Event}"]\n[White "${state.headers.White}"]\n[Black "${state.headers.Black}"]\n[Result "${state.headers.Result}"]\n\n${movesText}`;
+    const oppElo = state.vsOpponent?.elo;
+    const eloLines = oppElo
+      ? state.vsUserColor === "white"
+        ? `[BlackElo "${oppElo}"]\n`
+        : `[WhiteElo "${oppElo}"]\n`
+      : "";
+    const pgn = `[Event "${state.headers.Event}"]\n[White "${state.headers.White}"]\n[Black "${state.headers.Black}"]\n${eloLines}[Result "${state.headers.Result}"]\n\n${movesText}`;
     el.movesInput.value = pgn;
     el.fenInput.value = "";
     state.currentSource = "manual";
@@ -3740,6 +6337,7 @@
     state.puzzleHintArrow = null;
     state.puzzleHighlightSq = null;
     state.selectedSq = null;
+    clearUserDrawings(false);
     state.legalMoves = {};
 
     el.puzzleResultBar?.classList.add("hidden");
@@ -3803,7 +6401,7 @@
         state.legalMoves = p.legal_moves || {};
         state.puzzleBusy = false;
 
-        playSound(sm.is_check ? "check" : sm.is_capture ? "capture" : "move");
+        playSound(classifyMoveSoundType(sm, { isOpponent: true }));
         renderBoard({
           from: sm.from,
           to: sm.to,
@@ -3876,6 +6474,7 @@
           tagColor: "#ef4444",
           speak: true,
         });
+        showCoachEmote("king_cry", "Ah be! 😭", { duration: 2900 });
         renderBoard();
         return;
       }
@@ -3891,7 +6490,7 @@
       if (el.puzzleHintBtnLabel) el.puzzleHintBtnLabel.textContent = "Koç İpucu (1/3)";
       if (el.puzzleStepLabel) el.puzzleStepLabel.textContent = `${data.completed_steps} / ${data.total_steps} hamle`;
 
-      playSound(pm.is_checkmate ? "check" : pm.is_capture ? "capture" : "move");
+      playSound(classifyMoveSoundType(pm, { isOpponent: false }));
       renderBoard({
         from: pm.from,
         to: pm.to,
@@ -3933,6 +6532,7 @@
           tagColor: "#22c55e",
           speak: true,
         });
+        showCoachEmote("king_ten", "10 / 10 Çözüm!", { confetti: true, duration: 3600 });
         return;
       }
 
@@ -3947,7 +6547,7 @@
         state.puzzleStepIndex = data.next_step_index;
         state.puzzleBusy = false;
 
-        playSound(om.is_check ? "check" : om.is_capture ? "capture" : "move");
+        playSound(classifyMoveSoundType(om, { isOpponent: true }));
         renderBoard({
           from: om.from,
           to: om.to,
@@ -4038,7 +6638,7 @@
       const beforePieces = parseFenBoard(state.puzzleFen).pieces;
       state.puzzleFen = step.fen_after;
       state.puzzleLastMove = step;
-      playSound(step.is_check ? "check" : step.is_capture ? "capture" : "move");
+      playSound(classifyMoveSoundType(step));
       renderBoard({
         from: step.from,
         to: step.to,
@@ -4215,9 +6815,49 @@
   }
 
   function bindEvents() {
-    // Left Rail Primary Views
+    // Left Rail Primary Views (clicking the already-active tab toggles the right panel open/closed!)
     document.querySelectorAll(".rail-btn").forEach((b) => {
-      b.addEventListener("click", () => switchView(b.dataset.view));
+      b.addEventListener("click", () => {
+        const targetView = b.dataset.view;
+        if (targetView === state.activeView) {
+          setSidePanelOpen(!state.sidePanelOpen);
+        } else {
+          switchView(targetView);
+        }
+      });
+    });
+
+    // Coach Emote Popover & Quick Emote Tray + Redesigned Brand Logo Click
+    el.coachEmotePopup?.addEventListener("click", () => {
+      clearTimeout(emoteHideTimer);
+      el.coachEmotePopup.classList.add("hidden");
+      el.coachEmotePopup.classList.remove("leaving");
+    });
+    el.coachEmoteBtn?.addEventListener("click", (ev) => {
+      ev.stopPropagation();
+      el.coachEmoteTray?.classList.toggle("hidden");
+    });
+    document.addEventListener("click", (ev) => {
+      if (
+        el.coachEmoteTray &&
+        !el.coachEmoteTray.classList.contains("hidden") &&
+        !el.coachEmoteTray.contains(ev.target) &&
+        ev.target !== el.coachEmoteBtn &&
+        !el.coachEmoteBtn?.contains(ev.target)
+      ) {
+        el.coachEmoteTray.classList.add("hidden");
+      }
+    });
+    el.brandLogoBtn?.addEventListener("click", () => {
+      showCoachEmote("king_ten", "Stockfish 19 · 10/10!", { confetti: true, duration: 2800 });
+    });
+
+    // Dedicated Side Panel Collapse / Expand Buttons (Header + Right Divider Edge Handle)
+    el.sidePanelToggleBtn?.addEventListener("click", () => {
+      setSidePanelOpen(!state.sidePanelOpen);
+    });
+    el.sidePanelEdgeBtn?.addEventListener("click", () => {
+      setSidePanelOpen(!state.sidePanelOpen);
     });
 
     // Analysis Sub-tabs
@@ -4261,19 +6901,122 @@
     el.puzzleNextPrimaryBtn?.addEventListener("click", loadNextPuzzle);
 
     // VS Match Arena Event Bindings
-    $("vsSubGm").addEventListener("click", () => {
-      state.vsSubTab = "gm";
-      $("vsSubGm").classList.add("active");
-      $("vsSubBots").classList.remove("active");
-      el.vsGmList.classList.remove("hidden");
-      el.vsBotGrid.classList.add("hidden");
+    $("vsSubGm").addEventListener("click", () => setVsLobbySubTab("gm"));
+    $("vsSubBots").addEventListener("click", () => setVsLobbySubTab("bots"));
+    $("vsSubFriend")?.addEventListener("click", () => setVsLobbySubTab("friend"));
+
+    // Friend 1v1 VS (Arkadaşla VS) Event Bindings
+    $("pvpModeLocalBtn")?.addEventListener("click", () => setPvpLobbyMode("local"));
+    $("pvpModeRoomBtn")?.addEventListener("click", () => setPvpLobbyMode("room"));
+    document.querySelectorAll("#pvpHostColorPicker .seg-btn").forEach((b) => {
+      b.addEventListener("click", () => {
+        document.querySelectorAll("#pvpHostColorPicker .seg-btn").forEach((x) => x.classList.remove("active"));
+        b.classList.add("active");
+        state.pvpHostColor = b.dataset.pvpcolor || "white";
+      });
     });
-    $("vsSubBots").addEventListener("click", () => {
-      state.vsSubTab = "bots";
-      $("vsSubBots").classList.add("active");
-      $("vsSubGm").classList.remove("active");
-      el.vsBotGrid.classList.remove("hidden");
-      el.vsGmList.classList.add("hidden");
+    $("pvpStartLocalBtn")?.addEventListener("click", () => startLocalPvpMatch({ swapNames: false }));
+    $("pvpCreateRoomBtn")?.addEventListener("click", createPvpRoom);
+    $("pvpJoinRoomBtn")?.addEventListener("click", joinPvpRoom);
+    el.pvpJoinCodeInput?.addEventListener("keydown", (ev) => {
+      if (ev.key === "Enter") joinPvpRoom();
+    });
+    $("pvpBackLobbyBtn")?.addEventListener("click", () => {
+      if (state.pvpMode === "room" && state.pvpRoomStatus === "waiting") {
+        sendPvpRoomAction("abort");
+      } else {
+        exitPvpToLobby();
+      }
+    });
+    $("pvpAbortRoomBtn")?.addEventListener("click", () => sendPvpRoomAction("abort"));
+    $("pvpCopyCodeBtn")?.addEventListener("click", async () => {
+      if (!state.pvpRoomCode) return;
+      try {
+        await navigator.clipboard.writeText(state.pvpRoomCode);
+        showToast(`Oda kodu kopyalandı: ${state.pvpRoomCode}`);
+      } catch {
+        showToast(`Oda kodu: ${state.pvpRoomCode}`);
+      }
+    });
+    $("pvpCopyLinkBtn")?.addEventListener("click", async () => {
+      if (!state.pvpRoomCode) return;
+      const link = `${window.location.origin}/?oda=${state.pvpRoomCode}`;
+      try {
+        await navigator.clipboard.writeText(link);
+        showToast("Davet linki kopyalandı!");
+      } catch {
+        showToast(link);
+      }
+    });
+    $("pvpCopyLanBtn")?.addEventListener("click", async () => {
+      const lanIp = state.pvpNetInfo?.lan_ip;
+      const port = state.pvpNetInfo?.port || window.location.port || 8765;
+      if (!lanIp || !state.pvpRoomCode) return;
+      const link = `http://${lanIp}:${port}/?oda=${state.pvpRoomCode}`;
+      try {
+        await navigator.clipboard.writeText(link);
+        showToast("Aynı Wi-Fi davet linki kopyalandı!");
+      } catch {
+        showToast(link);
+      }
+    });
+    $("pvpUndoBtn")?.addEventListener("click", () => {
+      if (!state.pvpActive || state.pvpMode !== "local" || state.pvpMoves.length === 0) return;
+      state.pvpMoves.pop();
+      state.pvpGameOver = false;
+      state.pvpResult = "*";
+      state.pvpTermination = "";
+      state.pvpFen = state.pvpMoves.length > 0 ? state.pvpMoves[state.pvpMoves.length - 1].fen_after : START_FEN;
+      if (state.pvpAutoFlip) {
+        const { turn } = parseFenBoard(state.pvpFen);
+        state.flipped = turn === "black";
+      }
+      renderPvpHeaderAndControls();
+      renderPvpMoves();
+      renderBoard();
+      refreshLegalMoves();
+      if (state.pvpHasClock && !state.pvpClockTimer) startPvpClockLoop();
+    });
+    $("pvpDrawBtn")?.addEventListener("click", () => {
+      if (!state.pvpActive || state.pvpGameOver) return;
+      if (state.pvpMode === "local") {
+        finishLocalPvpGame("1/2-1/2", "agreement");
+      } else {
+        if (state.pvpDrawOfferBy && state.pvpDrawOfferBy !== state.pvpMyColor) {
+          sendPvpRoomAction("accept_draw");
+        } else {
+          sendPvpRoomAction("offer_draw");
+          showToast("Rakibine beraberlik teklifi gönderildi!");
+        }
+      }
+    });
+    $("pvpAcceptDrawBtn")?.addEventListener("click", () => sendPvpRoomAction("accept_draw"));
+    $("pvpDeclineDrawBtn")?.addEventListener("click", () => sendPvpRoomAction("decline_draw"));
+    $("pvpResignBtn")?.addEventListener("click", () => {
+      if (!state.pvpActive || state.pvpGameOver) return;
+      if (state.pvpMode === "local") {
+        const { turn } = parseFenBoard(state.pvpFen);
+        finishLocalPvpGame(turn === "white" ? "0-1" : "1-0", "resign");
+      } else {
+        sendPvpRoomAction("resign");
+      }
+    });
+    $("pvpFlipInlineBtn")?.addEventListener("click", () => {
+      state.flipped = !state.flipped;
+      renderBoard();
+    });
+    $("pvpReviewBtn")?.addEventListener("click", reviewPvpGame);
+    $("pvpRematchBtn")?.addEventListener("click", () => {
+      if (!state.pvpActive) return;
+      if (state.pvpMode === "local") {
+        startLocalPvpMatch({ swapNames: true });
+      } else {
+        sendPvpRoomAction("rematch");
+      }
+    });
+    $("pvpNewMatchBtn")?.addEventListener("click", () => {
+      exitPvpToLobby();
+      setVsLobbySubTab("friend");
     });
     document.querySelectorAll("#vsColorPicker .seg-btn").forEach((b) => {
       b.addEventListener("click", () => {
@@ -4311,6 +7054,8 @@
     });
     $("vsUndoBtn").addEventListener("click", () => {
       if (!state.vsActive || state.vsThinking || state.vsHistory.length === 0) return;
+      clearPremoves(false);
+      clearUserDrawings(false);
       state.vsGameOver = false;
       el.vsResultBanner.classList.add("hidden");
       let popped = state.vsHistory.pop();
@@ -4452,9 +7197,20 @@
     // Quick Combo Presets in Customize Studio
     document.querySelectorAll(".combo-pill").forEach((btn) => {
       btn.addEventListener("click", () => {
+        if (btn.dataset.comboBg) setStudioBackdrop(btn.dataset.comboBg);
         setBoardTheme(btn.dataset.comboBoard);
         setPieceSet(btn.dataset.comboPiece);
         showToast(`${btn.textContent.trim()} uygulandı!`);
+      });
+    });
+
+    // Background Category Filter Pills in Customize Studio
+    document.querySelectorAll("#backdropCatPills .filter-btn").forEach((b) => {
+      b.addEventListener("click", () => {
+        document.querySelectorAll("#backdropCatPills .filter-btn").forEach((x) => x.classList.remove("active"));
+        b.classList.add("active");
+        state.backdropCategory = b.dataset.bgcat || "all";
+        renderCustomizeStudio();
       });
     });
 
@@ -4475,6 +7231,30 @@
       state.showLegalHints = el.prefLegalHints.checked;
       localStorage.setItem("sf_show_legal", state.showLegalHints ? "1" : "0");
       applyBodyThemeClasses();
+    });
+    el.prefPremove?.addEventListener("change", () => {
+      state.premoveEnabled = el.prefPremove.checked;
+      localStorage.setItem("sf_premove_enabled", state.premoveEnabled ? "1" : "0");
+      if (!state.premoveEnabled) clearPremoves(false);
+    });
+    el.prefPremoveRightClick?.addEventListener("change", () => {
+      state.premoveRightClick = el.prefPremoveRightClick.checked;
+      localStorage.setItem("sf_premove_rightclick", state.premoveRightClick ? "1" : "0");
+    });
+
+    // Global right-drag release & contextmenu suppression on board shell
+    el.chessboard?.addEventListener("contextmenu", (ev) => ev.preventDefault());
+    window.addEventListener("mouseup", (ev) => {
+      if (state.rightDrag && ev.button === 2) {
+        finishRightDrag(ev);
+      }
+    });
+    window.addEventListener("blur", () => {
+      if (state.rightDrag) {
+        state.rightDrag = null;
+        renderUserOverlaysInPlace();
+        renderArrows();
+      }
     });
 
     // Openings Trainer Controls
@@ -4561,6 +7341,18 @@
           ? "Vay be! At f7 ile Vezir ve Kaleye müthiş bir çatal geldi! Tahta alev alıyor!"
           : "Altıncı hamlede At f7 oynandı. Bu hamle Vezir ve Kaleye çatal atarak güçlü bir üstünlük sağlıyor.";
       speakText(sample);
+    });
+
+    // Sound Pack selector (Paket 1 · Stüdyo / Paket 2 · Chess.com) — synced in Ses & Görünüm modals
+    document.querySelectorAll("#soundPackGrid .sound-pack-card, #soundPackQuickGroup .seg-btn").forEach((btn) => {
+      btn.addEventListener("click", () => {
+        setSoundPack(btn.dataset.soundpack);
+      });
+    });
+    document.querySelectorAll("#soundPreviewBar [data-test-sound]").forEach((btn) => {
+      btn.addEventListener("click", () => {
+        playSound(btn.dataset.testSound, { force: true });
+      });
     });
 
     // Sound toggle
@@ -4694,14 +7486,20 @@
       }
     });
 
-    // Depth presets
+    // Depth presets (syncs depth, per-move time cap, and MultiPV together)
     document.querySelectorAll(".preset-btn").forEach((btn) => {
       btn.addEventListener("click", () => {
         document.querySelectorAll(".preset-btn").forEach((b) => b.classList.remove("active"));
         btn.classList.add("active");
         state.depth = parseInt(btn.dataset.depth, 10);
         state.timePerMove = parseFloat(btn.dataset.time);
-        el.depthSummary.textContent = `Derinlik ${state.depth}`;
+        state.presetLabel = btn.dataset.label || `d${state.depth}`;
+        if (btn.dataset.multipv) {
+          state.multipv = parseInt(btn.dataset.multipv, 10);
+          el.multipvSlider.value = state.multipv;
+          el.multipvVal.textContent = state.multipv;
+        }
+        el.depthSummary.textContent = `${state.presetLabel} · d${state.depth} · PV ${state.multipv}`;
       });
     });
 
@@ -4713,6 +7511,7 @@
     el.multipvSlider.addEventListener("input", () => {
       state.multipv = parseInt(el.multipvSlider.value, 10);
       el.multipvVal.textContent = state.multipv;
+      el.depthSummary.textContent = `${state.presetLabel || "Özel"} · d${state.depth} · PV ${state.multipv}`;
     });
 
     // Filter pills (scoped strictly to Analysis move table!)
@@ -4728,18 +7527,37 @@
     // Next Error jump button
     $("nextErrorBtn").addEventListener("click", () => {
       const nextErr = state.moves.find(
-        (m) => m.ply > state.currentPly && ["inaccuracy", "mistake", "blunder"].includes(m.classification)
+        (m) => m.ply > state.currentPly && ["inaccuracy", "mistake", "miss", "blunder"].includes(m.classification)
       );
       if (nextErr) {
         goToPly(nextErr.ply);
       } else {
-        const firstErr = state.moves.find((m) => ["inaccuracy", "mistake", "blunder"].includes(m.classification));
+        const firstErr = state.moves.find((m) => ["inaccuracy", "mistake", "miss", "blunder"].includes(m.classification));
         if (firstErr) {
           goToPly(firstErr.ply);
         } else {
           showToast("Maçta tespit edilen hata yok!");
         }
       }
+    });
+
+    // Game Review (Oyun İncelemesi) Expand Toggle, Start Review CTA & Clickable Mini Chart
+    el.grExpandBtn?.addEventListener("click", () => {
+      grExpanded = !grExpanded;
+      renderSummary();
+    });
+    el.grStartReviewBtn?.addEventListener("click", () => {
+      switchTab("analysis");
+      goToPly(state.moves.length > 0 ? 1 : 0);
+    });
+    el.summaryEvalChartWrap?.addEventListener("click", (ev) => {
+      const n = state.moves.length;
+      if (n === 0) return;
+      const rect = el.summaryEvalChartWrap.getBoundingClientRect();
+      const frac = Math.max(0, Math.min(1, (ev.clientX - rect.left) / Math.max(1, rect.width)));
+      const ply = Math.round(frac * n);
+      switchTab("analysis");
+      goToPly(ply);
     });
 
     // Export PGN buttons
@@ -4792,6 +7610,8 @@
       } else if (ev.key === "f" || ev.key === "F") {
         state.flipped = !state.flipped;
         renderBoard();
+      } else if (ev.key === "p" || ev.key === "P") {
+        setSidePanelOpen(!state.sidePanelOpen);
       } else if (ev.key === " ") {
         ev.preventDefault();
         toggleAutoplay();
@@ -4799,6 +7619,8 @@
         el.promoModal.classList.add("hidden");
         el.voiceModal.classList.add("hidden");
         el.customizeModal.classList.add("hidden");
+        clearPremoves(true);
+        clearUserDrawings(true);
         exitExploreMode();
       }
     });
