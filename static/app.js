@@ -711,6 +711,10 @@
   }
   sendHeartbeat();
   setInterval(sendHeartbeat, 2500);
+  document.addEventListener("visibilitychange", () => {
+    if (!document.hidden) sendHeartbeat();
+  });
+  window.addEventListener("focus", sendHeartbeat);
   const notifyClientClose = () => {
     try {
       const payload = new Blob([JSON.stringify({ client_id: CLIENT_ID })], { type: "application/json" });
@@ -6126,12 +6130,141 @@
     }
   }
 
-  // --- Online Game Import (Chess.com / Lichess) ---
+  // --- Online Game Import (Chess.com / Lichess) with Abort, Auto-Retry & Direct Browser CORS Fallback ---
+  let importReqAbort = null;
+  let importReqSeq = 0;
+
   function setImportPlatform(plat) {
     state.importPlatform = plat;
     $("platChesscom").classList.toggle("active", plat === "chesscom");
     $("platLichess").classList.toggle("active", plat === "lichess");
     localStorage.setItem("sf_import_plat", plat);
+  }
+
+  function _formatImportDate(tsSec) {
+    if (!tsSec) return "";
+    try {
+      const d = new Date(tsSec * 1000);
+      const pad = (n) => String(n).padStart(2, "0");
+      return `${pad(d.getDate())}.${pad(d.getMonth() + 1)}.${d.getFullYear()} ${pad(d.getHours())}:${pad(d.getMinutes())}`;
+    } catch {
+      return "";
+    }
+  }
+
+  async function fetchChesscomDirectBrowser(username, limit, signal) {
+    const clean = username.trim().toLowerCase();
+    const archRes = await fetch(`https://api.chess.com/pub/player/${encodeURIComponent(clean)}/games/archives`, {
+      signal,
+      headers: { Accept: "application/json" },
+    });
+    if (archRes.status === 404) throw new Error("Kullanıcı adı bulunamadı. Lütfen kullanıcı adını kontrol edin.");
+    if (archRes.status === 429) throw new Error("Çok fazla istek gönderildi. Lütfen birkaç saniye bekleyip tekrar deneyin.");
+    if (!archRes.ok) throw new Error(`Chess.com yanıt vermedi (HTTP ${archRes.status}).`);
+    const archData = await archRes.json();
+    const archives = archData.archives || [];
+    if (!archives.length) throw new Error(`'${username}' kullanıcısı için kayıtlı maç bulunamadı.`);
+
+    const collected = [];
+    for (const url of archives.slice(-3).reverse()) {
+      const mRes = await fetch(url, { signal, headers: { Accept: "application/json" } });
+      if (!mRes.ok) continue;
+      const mData = await mRes.json();
+      const rawGames = mData.games || [];
+      for (let i = rawGames.length - 1; i >= 0; i--) {
+        const g = rawGames[i];
+        if (g.rules && g.rules !== "chess") continue;
+        if (!g.pgn || !g.pgn.trim()) continue;
+        const w = g.white || {};
+        const b = g.black || {};
+        const wName = w.username || "Beyaz";
+        const bName = b.username || "Siyah";
+        const userColor = wName.toLowerCase() === clean ? "white" : "black";
+        let result = "1/2-1/2";
+        let outcome = "draw";
+        if (w.result === "win") {
+          result = "1-0";
+          outcome = userColor === "white" ? "win" : "loss";
+        } else if (b.result === "win") {
+          result = "0-1";
+          outcome = userColor === "black" ? "win" : "loss";
+        }
+        const tc = (g.time_class || "rapid");
+        collected.push({
+          id: g.uuid || g.url || String(g.end_time || collected.length),
+          platform: "chesscom",
+          white: wName,
+          black: bName,
+          white_elo: w.rating,
+          black_elo: b.rating,
+          user_color: userColor,
+          user_outcome: outcome,
+          result,
+          time_class: tc.charAt(0).toUpperCase() + tc.slice(1),
+          time_control: g.time_control || "",
+          date: _formatImportDate(g.end_time),
+          url: g.url || "",
+          opening: "",
+          pgn: g.pgn,
+        });
+        if (collected.length >= limit) return collected;
+      }
+    }
+    if (!collected.length) throw new Error(`'${username}' için standart satranç maçı bulunamadı.`);
+    return collected;
+  }
+
+  async function fetchLichessDirectBrowser(username, limit, signal) {
+    const clean = username.trim();
+    const url = `https://lichess.org/api/games/user/${encodeURIComponent(clean)}?max=${limit}&pgnInJson=true&opening=true&clocks=false&evals=false&perfType=bullet,blitz,rapid,classical,correspondence`;
+    const res = await fetch(url, { signal, headers: { Accept: "application/x-ndjson" } });
+    if (res.status === 404) throw new Error("Kullanıcı adı bulunamadı. Lütfen kullanıcı adını kontrol edin.");
+    if (res.status === 429) throw new Error("Çok fazla istek gönderildi. Lütfen birkaç saniye bekleyip tekrar deneyin.");
+    if (!res.ok) throw new Error(`Lichess yanıt vermedi (HTTP ${res.status}).`);
+    const text = await res.text();
+    const lines = text.split("\n").map((l) => l.trim()).filter(Boolean);
+    const collected = [];
+    const low = clean.toLowerCase();
+    for (const ln of lines) {
+      let g;
+      try { g = JSON.parse(ln); } catch { continue; }
+      if (g.variant && g.variant !== "standard") continue;
+      if (!g.pgn || !g.pgn.trim()) continue;
+      const wObj = g.players?.white || {};
+      const bObj = g.players?.black || {};
+      const wName = wObj.user?.name || (wObj.aiLevel ? "AI" : "Anonim");
+      const bName = bObj.user?.name || (bObj.aiLevel ? "AI" : "Anonim");
+      const userColor = wName.toLowerCase() === low ? "white" : "black";
+      let result = "1/2-1/2";
+      let outcome = "draw";
+      if (g.winner === "white") {
+        result = "1-0";
+        outcome = userColor === "white" ? "win" : "loss";
+      } else if (g.winner === "black") {
+        result = "0-1";
+        outcome = userColor === "black" ? "win" : "loss";
+      }
+      const sp = g.speed || g.perf || "rapid";
+      collected.push({
+        id: g.id || String(collected.length),
+        platform: "lichess",
+        white: wName,
+        black: bName,
+        white_elo: wObj.rating,
+        black_elo: bObj.rating,
+        user_color: userColor,
+        user_outcome: outcome,
+        result,
+        time_class: sp.charAt(0).toUpperCase() + sp.slice(1),
+        time_control: "",
+        date: _formatImportDate(Math.floor((g.createdAt || g.lastMoveAt || 0) / 1000)),
+        url: `https://lichess.org/${g.id || ""}`,
+        opening: g.opening?.name || "",
+        pgn: g.pgn,
+      });
+    }
+    if (!collected.length) throw new Error(`'${username}' için standart Lichess maçı bulunamadı.`);
+    return collected;
   }
 
   async function fetchOnlineGames() {
@@ -6143,25 +6276,83 @@
       return;
     }
 
+    // Cancel any previous in-flight import so back-to-back searches never collide
+    if (importReqAbort) {
+      try { importReqAbort.abort(); } catch {}
+    }
+    const mySeq = ++importReqSeq;
+    const ctrl = new AbortController();
+    importReqAbort = ctrl;
+
     localStorage.setItem("sf_import_user", username);
     el.importFetchBtn.disabled = true;
     el.importFetchBtn.textContent = "…";
 
-    try {
-      const ep = state.importPlatform === "lichess" ? "/api/import/lichess" : "/api/import/chesscom";
-      const res = await fetch(`${ep}?username=${encodeURIComponent(username)}&limit=15`);
-      const data = await res.json();
-      if (!data.ok) {
-        throw new Error(data.error || "Maçlar getirilemedi.");
+    const plat = state.importPlatform === "lichess" ? "lichess" : "chesscom";
+    const ep = plat === "lichess" ? "/api/import/lichess" : "/api/import/chesscom";
+    const url = `${ep}?username=${encodeURIComponent(username)}&limit=15&_t=${Date.now()}`;
+
+    const tryBackendOnce = async () => {
+      const res = await fetch(url, { signal: ctrl.signal, cache: "no-store" });
+      const text = await res.text();
+      let data = null;
+      try { data = JSON.parse(text); } catch { data = null; }
+      if (!data) {
+        const err = new Error(`Sunucu geçici olarak yanıt veremedi (HTTP ${res.status})`);
+        err._transient = true;
+        throw err;
       }
-      renderImportedGames(data.games || []);
+      if (!data.ok) {
+        const err = new Error(data.error || "Maçlar getirilemedi.");
+        err._transient = res.status >= 500;
+        throw err;
+      }
+      return data.games || [];
+    };
+
+    try {
+      let games = null;
+      try {
+        games = await tryBackendOnce();
+      } catch (firstErr) {
+        if (firstErr?.name === "AbortError" || mySeq !== importReqSeq) return;
+        const isTransportOrServer =
+          firstErr?._transient ||
+          firstErr instanceof TypeError ||
+          /failed to fetch|networkerror|load failed/i.test(firstErr?.message || "");
+        if (!isTransportOrServer) throw firstErr;
+
+        // Retry backend once after brief pause (clears any stale socket / wake-up hiccup)
+        await new Promise((r) => setTimeout(r, 450));
+        if (mySeq !== importReqSeq) return;
+        try {
+          games = await tryBackendOnce();
+        } catch (secondErr) {
+          if (secondErr?.name === "AbortError" || mySeq !== importReqSeq) return;
+          // Final fallback: fetch directly from Chess.com / Lichess public CORS API from browser!
+          games =
+            plat === "lichess"
+              ? await fetchLichessDirectBrowser(username, 15, ctrl.signal)
+              : await fetchChesscomDirectBrowser(username, 15, ctrl.signal);
+        }
+      }
+
+      if (mySeq !== importReqSeq) return;
+      renderImportedGames(games || []);
     } catch (err) {
-      el.importError.textContent = err.message;
+      if (err?.name === "AbortError" || mySeq !== importReqSeq) return;
+      const msg = /failed to fetch|networkerror|load failed/i.test(err?.message || "")
+        ? "Bağlantı kurulamadı. İnternet bağlantını kontrol edip tekrar dene."
+        : (err?.message || "Maçlar getirilemedi.");
+      el.importError.textContent = msg;
       el.importError.classList.remove("hidden");
       el.importList.classList.add("hidden");
     } finally {
-      el.importFetchBtn.disabled = false;
-      el.importFetchBtn.textContent = "Getir";
+      if (mySeq === importReqSeq) {
+        importReqAbort = null;
+        el.importFetchBtn.disabled = false;
+        el.importFetchBtn.textContent = "Getir";
+      }
     }
   }
 

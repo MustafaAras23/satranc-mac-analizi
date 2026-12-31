@@ -48,7 +48,7 @@ server_net_info: Dict[str, Any] = {"host": "127.0.0.1", "port": 8765, "lan_ip": 
 class LifecycleWatchdog:
     """Tracks open browser/app tabs via heartbeats and shuts down the server cleanly when all windows close."""
 
-    def __init__(self, enabled: bool = False, grace_seconds: float = 4.5, stale_seconds: float = 11.0):
+    def __init__(self, enabled: bool = False, grace_seconds: float = 5.0, stale_seconds: float = 180.0):
         self.enabled = enabled
         self.grace_seconds = grace_seconds
         self.stale_seconds = stale_seconds
@@ -101,6 +101,8 @@ class LifecycleWatchdog:
                     should_stop = True
 
             if should_stop:
+                if game_controller.has_active_jobs():
+                    continue
                 if self._on_shutdown:
                     self._on_shutdown()
                 return
@@ -156,6 +158,13 @@ EXAMPLE_GAMES = [
 
 class AnalyzerRequestHandler(BaseHTTPRequestHandler):
     protocol_version = "HTTP/1.1"
+    timeout = 30.0
+
+    def handle(self) -> None:
+        try:
+            super().handle()
+        except (ConnectionAbortedError, ConnectionResetError, BrokenPipeError, TimeoutError, OSError):
+            pass
 
     def log_message(self, format: str, *args: Any) -> None:
         if args and len(args) >= 2 and str(args[1]).startswith(("4", "5")):
@@ -163,10 +172,12 @@ class AnalyzerRequestHandler(BaseHTTPRequestHandler):
 
     def _send_json(self, payload: Dict[str, Any], status: int = HTTPStatus.OK) -> None:
         body = json.dumps(payload, ensure_ascii=False).encode("utf-8")
+        self.close_connection = True
         self.send_response(status)
         self.send_header("Content-Type", "application/json; charset=utf-8")
         self.send_header("Content-Length", str(len(body)))
         self.send_header("Cache-Control", "no-store")
+        self.send_header("Connection", "close")
         self.end_headers()
         self.wfile.write(body)
 

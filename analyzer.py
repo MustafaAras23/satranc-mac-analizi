@@ -682,6 +682,10 @@ class GameAnalysisController:
         with self._lock:
             self._cancel_events.pop(job_id, None)
 
+    def has_active_jobs(self) -> bool:
+        with self._lock:
+            return len(self._cancel_events) > 0
+
     def stream_analyze_game(
         self,
         raw_text: str,
