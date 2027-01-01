@@ -385,30 +385,142 @@ def _gm_book_move(board: chess.Board, opp: Dict[str, Any], elo: int, book_prob: 
         mv = _lookup_book_move(board, opp.get("openings") or [], max_move=7, prob=min(0.92, book_prob + 0.05))
         if mv is not None:
             return mv
-    max_mv = 3 if elo <= 400 else 4 if elo <= 600 else 5 if elo <= 800 else 6 if elo <= 1200 else 7
+    if elo < 600 or book_prob <= 0.0:
+        return None
+    max_mv = 2 if elo <= 600 else 3 if elo <= 800 else 4 if elo <= 1000 else 5 if elo <= 1200 else 7
     return _lookup_book_move(board, UNIVERSAL_OPENINGS, max_move=max_mv, prob=book_prob)
 
 
-# Empirically calibrated Boltzmann/Softmax human-strength profiles by Elo (400 -> 3200).
-# Unlike target-loss hunting, Boltzmann selection ALWAYS gives the best move the highest
-# probability while sampling natural human inaccuracies proportionally via temperature `temp_cp`,
-# bounded by tactical safety filters (`avoid_mate1`, `see_free_piece`, `max_loss_cp`).
+# Empirically calibrated Win%-band human-strength profiles by Elo (400 -> 3200).
+# Uses Win% drop (aligned directly with Chess.com / analyzer.py accuracy & classifications):
+#   - 0..2.2%   : Best / Excellent
+#   - 2.2..5.5% : Good
+#   - 5.5..10%  : Inaccuracy
+#   - 10..27%   : Mistake
+#   - >= 28%    : Blunder / Miss (hanging piece, missed tactic, blown advantage)
+# Low/mid Elo bots explicitly sample from human-plausible inaccuracy/mistake/blunder bands
+# instead of pure Boltzmann over top Stockfish moves (which previously made 600 Elo play ~1350!).
 ELO_PROFILES: Dict[int, Dict[str, Any]] = {
-    400:  {"temp": 165.0, "max_loss": 400.0, "p_blunder": 0.12,  "blunder_cap": 520.0, "see_mate1": 0.70, "avoid_mate1": 0.65, "see_free": 0.68, "book_prob": 0.22, "depth": 8,  "mpv": 12},
-    600:  {"temp": 115.0, "max_loss": 300.0, "p_blunder": 0.07,  "blunder_cap": 390.0, "see_mate1": 0.88, "avoid_mate1": 0.88, "see_free": 0.82, "book_prob": 0.45, "depth": 8,  "mpv": 12},
-    800:  {"temp": 82.0,  "max_loss": 220.0, "p_blunder": 0.035, "blunder_cap": 290.0, "see_mate1": 0.97, "avoid_mate1": 0.98, "see_free": 0.92, "book_prob": 0.68, "depth": 9,  "mpv": 10},
-    1000: {"temp": 62.0,  "max_loss": 175.0, "p_blunder": 0.015, "blunder_cap": 230.0, "see_mate1": 1.00, "avoid_mate1": 1.00, "see_free": 0.96, "book_prob": 0.78, "depth": 9,  "mpv": 10},
-    1200: {"temp": 48.0,  "max_loss": 145.0, "p_blunder": 0.008, "blunder_cap": 190.0, "see_mate1": 1.00, "avoid_mate1": 1.00, "see_free": 0.98, "book_prob": 0.85, "depth": 10, "mpv": 9},
-    1400: {"temp": 38.0,  "max_loss": 118.0, "p_blunder": 0.0,   "blunder_cap": 118.0, "see_mate1": 1.00, "avoid_mate1": 1.00, "see_free": 0.99, "book_prob": 0.88, "depth": 10, "mpv": 9},
-    1600: {"temp": 29.0,  "max_loss": 95.0,  "p_blunder": 0.0,   "blunder_cap": 95.0,  "see_mate1": 1.00, "avoid_mate1": 1.00, "see_free": 1.00, "book_prob": 0.90, "depth": 11, "mpv": 8},
-    1800: {"temp": 22.0,  "max_loss": 74.0,  "p_blunder": 0.0,   "blunder_cap": 74.0,  "see_mate1": 1.00, "avoid_mate1": 1.00, "see_free": 1.00, "book_prob": 0.90, "depth": 11, "mpv": 8},
-    2000: {"temp": 16.0,  "max_loss": 55.0,  "p_blunder": 0.0,   "blunder_cap": 55.0,  "see_mate1": 1.00, "avoid_mate1": 1.00, "see_free": 1.00, "book_prob": 0.90, "depth": 12, "mpv": 7},
-    2200: {"temp": 11.0,  "max_loss": 38.0,  "p_blunder": 0.0,   "blunder_cap": 38.0,  "see_mate1": 1.00, "avoid_mate1": 1.00, "see_free": 1.00, "book_prob": 0.90, "depth": 13, "mpv": 6},
-    2400: {"temp": 7.0,   "max_loss": 24.0,  "p_blunder": 0.0,   "blunder_cap": 24.0,  "see_mate1": 1.00, "avoid_mate1": 1.00, "see_free": 1.00, "book_prob": 0.90, "depth": 14, "mpv": 6},
-    2600: {"temp": 4.2,   "max_loss": 14.0,  "p_blunder": 0.0,   "blunder_cap": 14.0,  "see_mate1": 1.00, "avoid_mate1": 1.00, "see_free": 1.00, "book_prob": 0.90, "depth": 15, "mpv": 5},
-    2800: {"temp": 2.2,   "max_loss": 8.0,   "p_blunder": 0.0,   "blunder_cap": 8.0,   "see_mate1": 1.00, "avoid_mate1": 1.00, "see_free": 1.00, "book_prob": 0.90, "depth": 16, "mpv": 4},
-    3000: {"temp": 0.8,   "max_loss": 3.0,   "p_blunder": 0.0,   "blunder_cap": 3.0,   "see_mate1": 1.00, "avoid_mate1": 1.00, "see_free": 1.00, "book_prob": 0.90, "depth": 18, "mpv": 3},
-    3200: {"temp": 0.0,   "max_loss": 0.0,   "p_blunder": 0.0,   "blunder_cap": 0.0,   "see_mate1": 1.00, "avoid_mate1": 1.00, "see_free": 1.00, "book_prob": 0.0,  "depth": 20, "mpv": 1},
+    400: {
+        "p_blunder": 0.30, "blunder_min_wp": 31.0, "blunder_max_wp": 72.0,
+        "p_mistake": 0.28, "mistake_min_wp": 12.0, "mistake_max_wp": 30.0,
+        "p_inacc":   0.18, "inacc_min_wp":   5.0,  "inacc_max_wp":   12.5,
+        "temp_wp":   13.0, "solid_max_wp":   20.0,
+        "see_mate1": 0.42, "avoid_mate1":    0.38, "see_free": 0.30,
+        "book_prob": 0.00, "depth": 5, "mpv": 26,
+    },
+    600: {
+        "p_blunder": 0.20, "blunder_min_wp": 28.0, "blunder_max_wp": 60.0,
+        "p_mistake": 0.24, "mistake_min_wp": 11.0, "mistake_max_wp": 27.0,
+        "p_inacc":   0.19, "inacc_min_wp":   4.8,  "inacc_max_wp":   11.5,
+        "temp_wp":   9.5,  "solid_max_wp":   15.0,
+        "see_mate1": 0.62, "avoid_mate1":    0.58, "see_free": 0.48,
+        "book_prob": 0.06, "depth": 6, "mpv": 26,
+    },
+    800: {
+        "p_blunder": 0.11, "blunder_min_wp": 24.0, "blunder_max_wp": 48.0,
+        "p_mistake": 0.19, "mistake_min_wp": 9.5,  "mistake_max_wp": 23.0,
+        "p_inacc":   0.18, "inacc_min_wp":   4.5,  "inacc_max_wp":   10.0,
+        "temp_wp":   6.5,  "solid_max_wp":   11.5,
+        "see_mate1": 0.80, "avoid_mate1":    0.78, "see_free": 0.72,
+        "book_prob": 0.18, "depth": 6, "mpv": 24,
+    },
+    1000: {
+        "p_blunder": 0.075, "blunder_min_wp": 21.0, "blunder_max_wp": 42.0,
+        "p_mistake": 0.16,  "mistake_min_wp": 8.5,  "mistake_max_wp": 20.5,
+        "p_inacc":   0.18,  "inacc_min_wp":   4.0,  "inacc_max_wp":   9.2,
+        "temp_wp":   5.4,   "solid_max_wp":   9.5,
+        "see_mate1": 0.89,  "avoid_mate1":    0.88, "see_free": 0.81,
+        "book_prob": 0.30,  "depth": 7, "mpv": 20,
+    },
+    1200: {
+        "p_blunder": 0.045, "blunder_min_wp": 18.5, "blunder_max_wp": 35.0,
+        "p_mistake": 0.14,  "mistake_min_wp": 8.0,  "mistake_max_wp": 18.0,
+        "p_inacc":   0.18,  "inacc_min_wp":   3.5,  "inacc_max_wp":   8.5,
+        "temp_wp":   4.8,   "solid_max_wp":   8.4,
+        "see_mate1": 0.95,  "avoid_mate1":    0.95, "see_free": 0.88,
+        "book_prob": 0.45,  "depth": 8, "mpv": 16,
+    },
+    1400: {
+        "p_blunder": 0.025, "blunder_min_wp": 16.5, "blunder_max_wp": 30.0,
+        "p_mistake": 0.125, "mistake_min_wp": 7.5,  "mistake_max_wp": 16.5,
+        "p_inacc":   0.17,  "inacc_min_wp":   3.2,  "inacc_max_wp":   7.8,
+        "temp_wp":   4.2,   "solid_max_wp":   7.5,
+        "see_mate1": 0.98,  "avoid_mate1":    0.98, "see_free": 0.93,
+        "book_prob": 0.60,  "depth": 9, "mpv": 14,
+    },
+    1600: {
+        "p_blunder": 0.012, "blunder_min_wp": 15.0, "blunder_max_wp": 25.0,
+        "p_mistake": 0.09,  "mistake_min_wp": 6.8,  "mistake_max_wp": 14.0,
+        "p_inacc":   0.15,  "inacc_min_wp":   2.8,  "inacc_max_wp":   7.0,
+        "temp_wp":   3.4,   "solid_max_wp":   6.2,
+        "see_mate1": 1.00,  "avoid_mate1":    1.00, "see_free": 0.96,
+        "book_prob": 0.72,  "depth": 10, "mpv": 12,
+    },
+    1800: {
+        "p_blunder": 0.005, "blunder_min_wp": 13.0, "blunder_max_wp": 21.0,
+        "p_mistake": 0.065, "mistake_min_wp": 6.0,  "mistake_max_wp": 12.0,
+        "p_inacc":   0.13,  "inacc_min_wp":   2.5,  "inacc_max_wp":   6.2,
+        "temp_wp":   2.7,   "solid_max_wp":   5.0,
+        "see_mate1": 1.00,  "avoid_mate1":    1.00, "see_free": 0.98,
+        "book_prob": 0.80,  "depth": 11, "mpv": 10,
+    },
+    2000: {
+        "p_blunder": 0.00, "blunder_min_wp": 0.0, "blunder_max_wp": 0.0,
+        "p_mistake": 0.04, "mistake_min_wp": 5.5, "mistake_max_wp": 10.5,
+        "p_inacc":   0.10, "inacc_min_wp":   2.2, "inacc_max_wp":   5.4,
+        "temp_wp":   2.1,  "solid_max_wp":   4.0,
+        "see_mate1": 1.00, "avoid_mate1":    1.00, "see_free": 1.00,
+        "book_prob": 0.86, "depth": 12, "mpv": 8,
+    },
+    2200: {
+        "p_blunder": 0.00, "blunder_min_wp": 0.0, "blunder_max_wp": 0.0,
+        "p_mistake": 0.02, "mistake_min_wp": 4.8, "mistake_max_wp": 8.5,
+        "p_inacc":   0.07, "inacc_min_wp":   1.8, "inacc_max_wp":   4.4,
+        "temp_wp":   1.5,  "solid_max_wp":   3.0,
+        "see_mate1": 1.00, "avoid_mate1":    1.00, "see_free": 1.00,
+        "book_prob": 0.88, "depth": 13, "mpv": 7,
+    },
+    2400: {
+        "p_blunder": 0.00,  "blunder_min_wp": 0.0, "blunder_max_wp": 0.0,
+        "p_mistake": 0.008, "mistake_min_wp": 4.2, "mistake_max_wp": 7.0,
+        "p_inacc":   0.04,  "inacc_min_wp":   1.5, "inacc_max_wp":   3.4,
+        "temp_wp":   1.0,   "solid_max_wp":   2.2,
+        "see_mate1": 1.00,  "avoid_mate1":    1.00, "see_free": 1.00,
+        "book_prob": 0.90,  "depth": 14, "mpv": 6,
+    },
+    2600: {
+        "p_blunder": 0.00, "blunder_min_wp": 0.0, "blunder_max_wp": 0.0,
+        "p_mistake": 0.00, "mistake_min_wp": 0.0, "mistake_max_wp": 0.0,
+        "p_inacc":   0.015,"inacc_min_wp":   1.2, "inacc_max_wp":   2.5,
+        "temp_wp":   0.55, "solid_max_wp":   1.3,
+        "see_mate1": 1.00, "avoid_mate1":    1.00, "see_free": 1.00,
+        "book_prob": 0.90, "depth": 15, "mpv": 5,
+    },
+    2800: {
+        "p_blunder": 0.00, "blunder_min_wp": 0.0, "blunder_max_wp": 0.0,
+        "p_mistake": 0.00, "mistake_min_wp": 0.0, "mistake_max_wp": 0.0,
+        "p_inacc":   0.00, "inacc_min_wp":   0.0, "inacc_max_wp":   0.0,
+        "temp_wp":   0.25, "solid_max_wp":   0.65,
+        "see_mate1": 1.00, "avoid_mate1":    1.00, "see_free": 1.00,
+        "book_prob": 0.90, "depth": 16, "mpv": 4,
+    },
+    3000: {
+        "p_blunder": 0.00, "blunder_min_wp": 0.0, "blunder_max_wp": 0.0,
+        "p_mistake": 0.00, "mistake_min_wp": 0.0, "mistake_max_wp": 0.0,
+        "p_inacc":   0.00, "inacc_min_wp":   0.0, "inacc_max_wp":   0.0,
+        "temp_wp":   0.05, "solid_max_wp":   0.16,
+        "see_mate1": 1.00, "avoid_mate1":    1.00, "see_free": 1.00,
+        "book_prob": 0.90, "depth": 18, "mpv": 3,
+    },
+    3200: {
+        "p_blunder": 0.00, "blunder_min_wp": 0.0, "blunder_max_wp": 0.0,
+        "p_mistake": 0.00, "mistake_min_wp": 0.0, "mistake_max_wp": 0.0,
+        "p_inacc":   0.00, "inacc_min_wp":   0.0, "inacc_max_wp":   0.0,
+        "temp_wp":   0.00, "solid_max_wp":   0.00,
+        "see_mate1": 1.00, "avoid_mate1":    1.00, "see_free": 1.00,
+        "book_prob": 0.00, "depth": 20, "mpv": 1,
+    },
 }
 
 
@@ -441,20 +553,133 @@ def _win_prob(cp: float) -> float:
     return 100.0 / (1.0 + math.exp(-0.00368208 * clamped))
 
 
-def _effective_loss_cp(best_cp: float, cand_cp: float) -> float:
-    """Compute position-aware centipawn loss (prevents stalling when winning & punishes throwing equal games)."""
-    raw_loss = max(0.0, best_cp - cand_cp)
-    # Mate transitions always have huge effective loss
-    if best_cp >= 2200.0 and cand_cp < 1800.0:
-        return max(raw_loss, 900.0)
-    if best_cp > -2000.0 and cand_cp <= -2000.0:
-        return max(raw_loss, 1200.0)
-    if abs(best_cp) <= 250.0:
-        return raw_loss
-    # In decided positions (|eval| > 2.5), blend raw cp with win-probability equivalent
-    wp_drop = max(0.0, _win_prob(best_cp) - _win_prob(cand_cp))
-    wp_equiv_cp = wp_drop * 11.5  # ~10% win-prob drop ≈ 115 cp
-    return 0.45 * raw_loss + 0.55 * wp_equiv_cp
+def _wp_loss(best_cp: float, cand_cp: float) -> float:
+    """Compute mover Win% drop in [0, 100] (directly aligned with analyzer.py accuracy & tags)."""
+    return max(0.0, _win_prob(best_cp) - _win_prob(cand_cp))
+
+
+def _human_plausibility_score(
+    board: chess.Board,
+    move: chess.Move,
+    elo: int,
+    recent_moves: List[Tuple[int, int, int]],
+) -> float:
+    """Score how natural/human-looking a suboptimal or blunder move is (avoid robotic king walks / shuffles)."""
+    score = 0.0
+    piece = board.piece_at(move.from_square)
+    if piece is None:
+        return -50.0
+    is_cap = board.is_capture(move)
+    gives_chk = board.gives_check(move)
+    is_castle = board.is_castling(move)
+    mover = board.turn
+    opp_color = not mover
+
+    from_r = chess.square_rank(move.from_square)
+    to_r = chess.square_rank(move.to_square)
+    to_f = chess.square_file(move.to_square)
+    home_rank = 0 if mover == chess.WHITE else 7
+    from_fwd = from_r if mover == chess.WHITE else (7 - from_r)
+    to_fwd = to_r if mover == chess.WHITE else (7 - to_r)
+    is_from_attacked = board.is_attacked_by(opp_color, move.from_square)
+
+    # Strongly avoid aimless back-and-forth shuffling
+    if not is_cap and not gives_chk and not is_from_attacked:
+        for prev_from, prev_to, prev_pt in recent_moves[-3:]:
+            if prev_pt == piece.piece_type and move.from_square == prev_to and move.to_square == prev_from:
+                score -= 62.0
+                break
+            if prev_pt == piece.piece_type and move.to_square == prev_from:
+                score -= 26.0
+
+    # Avoid absurd early non-castling king moves unless forced/in check
+    if piece.piece_type == chess.KING and not is_castle and not is_cap and not board.is_check():
+        if board.fullmove_number <= 14:
+            score -= 78.0
+        else:
+            score -= 22.0
+
+    # Avoid pointless early edge-rook shifts (Ra2/Rh2/Ra7/Rh7)
+    if piece.piece_type == chess.ROOK and not is_cap and not gives_chk and board.fullmove_number <= 9:
+        if to_f in (0, 7) and to_fwd <= 1:
+            score -= 42.0
+
+    # Down-weight pure non-capturing queen suicide directly onto a pawn-attacked square
+    if piece.piece_type == chess.QUEEN and not is_cap:
+        opp_attackers = board.attackers(opp_color, move.to_square)
+        attacked_by_pawn = any(
+            (p := board.piece_at(sq)) is not None and p.piece_type == chess.PAWN
+            for sq in opp_attackers
+        )
+        if attacked_by_pawn:
+            score -= 18.0 if elo <= 450 else 48.0
+
+    # Favor natural human impulses (greedy captures, tempting checks, development, forward moves, pawn pushes)
+    if is_cap:
+        score += 18.0
+    if gives_chk:
+        score += 16.0
+    if is_castle:
+        score += 12.0
+    if piece.piece_type in (chess.KNIGHT, chess.BISHOP) and from_r == home_rank:
+        score += 14.0
+    if piece.piece_type == chess.PAWN:
+        score += 7.0
+    if to_f in (2, 3, 4, 5) and to_r in (2, 3, 4, 5):
+        score += 8.0
+    if to_fwd > from_fwd:
+        score += 6.0
+
+    return score
+
+
+def _is_absurd_early_king_move(board: chess.Board, move: chess.Move) -> bool:
+    """Return True if move is an unprovoked early king walk (e.g. 5. Ke2 / 11... Ke7)."""
+    if board.fullmove_number > 14 or board.is_check() or board.is_castling(move) or board.is_capture(move):
+        return False
+    p = board.piece_at(move.from_square)
+    return p is not None and p.piece_type == chess.KING
+
+
+def _select_from_wp_band(
+    board: chess.Board,
+    candidates: List[Tuple[chess.Move, float, float]],
+    min_wp: float,
+    max_wp: float,
+    elo: int,
+    recent_moves: List[Tuple[int, int, int]],
+    min_fallback_wp: float = 3.0,
+) -> Optional[Tuple[chess.Move, float]]:
+    """Sample a human-plausible move whose Win% drop falls inside [min_wp, max_wp]."""
+    # Filter out robotic early king walks whenever any natural non-king move exists
+    non_king = [c for c in candidates if not _is_absurd_early_king_move(board, c[0])]
+    active_cands = non_king if non_king else candidates
+
+    in_band = [c for c in active_cands if min_wp <= c[2] <= max_wp]
+    if not in_band:
+        # Smooth relaxation if exact window is empty (e.g. quiet/forced position)
+        lo = max(min_fallback_wp, min_wp * 0.65)
+        hi = min(85.0, max_wp * 1.25)
+        in_band = [c for c in active_cands if lo <= c[2] <= hi]
+    if not in_band:
+        # Still try worst plausible move above floor (within safe upper bound)
+        above = [c for c in active_cands if min_fallback_wp <= c[2] <= min(88.0, max_wp * 1.35)]
+        if not above:
+            return None
+        above.sort(key=lambda c: abs(c[2] - 0.5 * (min_wp + max_wp)))
+        in_band = above[:5]
+
+    mid_wp = 0.5 * (min_wp + max_wp)
+    scores: List[float] = []
+    for mv, _cp, wp_drop in in_band:
+        plaus = _human_plausibility_score(board, mv, elo, recent_moves)
+        dist_pen = abs(wp_drop - mid_wp) * 0.65
+        scores.append(plaus - dist_pen)
+
+    max_s = max(scores)
+    weights = [math.exp(max(-30.0, (s - max_s) / 18.0)) for s in scores]
+    idx = random.choices(range(len(in_band)), weights=weights, k=1)[0]
+    return in_band[idx][0], in_band[idx][2]
 
 
 def _allows_opponent_mate1(board: chess.Board, move: chess.Move) -> bool:
@@ -565,11 +790,19 @@ def _strategic_bonus_cp(
         if is_cap and target and PIECE_VALUES.get(target.piece_type, 0) >= 3:
             bonus += 6.0
 
-    # Keep high-Elo/GM tactical accuracy pristine while preserving subtle human style
+    # Scale chess-principle discipline cleanly by Elo (beginners shouldn't get boosted onto Stockfish #1!)
     if elo >= 2200:
         bonus *= 0.35
     elif elo >= 1600:
         bonus *= 0.65
+    elif elo <= 450:
+        bonus *= 0.22
+    elif elo <= 650:
+        bonus *= 0.36
+    elif elo <= 850:
+        bonus *= 0.56
+    elif elo <= 1050:
+        bonus *= 0.80
     return bonus
 
 
@@ -739,7 +972,7 @@ class VSMatchEngine:
             res = eng.play(board, chess.engine.Limit(time=0.90, depth=20))
             return (res.move or random.choice(legal_list)), 0.0
 
-        # 1. Immediate Mate-in-1 attack awareness
+        # 1. Immediate Mate-in-1 attack awareness (if missed, exclude mate1 so bot truly misses it!)
         mate1_moves: List[chess.Move] = []
         for mv in legal_list:
             if board.gives_check(mv):
@@ -747,20 +980,24 @@ class VSMatchEngine:
                 if board.is_checkmate():
                     mate1_moves.append(mv)
                 board.pop()
-        if mate1_moves and random.random() < prof["see_mate1"]:
-            return random.choice(mate1_moves), 0.0
+        missed_mate1_set: set[chess.Move] = set()
+        if mate1_moves:
+            if random.random() < prof["see_mate1"]:
+                return random.choice(mate1_moves), 0.0
+            if len(mate1_moves) < len(legal_list):
+                missed_mate1_set = set(mate1_moves)
 
-        # 2. Focused deep MultiPV analysis (mpv 3..12 -> completes real tactical depth quickly!)
+        # 2. MultiPV analysis (broad candidate pool for <=1200 Elo so real human mistakes/blunders are visible!)
         mpv = min(len(legal_list), max(2, int(prof["mpv"])))
         depth = int(prof["depth"])
-        time_cap = 0.35 if elo <= 1000 else 0.45 if elo <= 1800 else 0.58 if elo <= 2600 else 0.72
+        time_cap = 0.25 if elo <= 1000 else 0.36 if elo <= 1600 else 0.48 if elo <= 2400 else 0.68
         infos = eng.analyse(board, chess.engine.Limit(depth=depth, time=time_cap), multipv=mpv)
         if isinstance(infos, dict):
             infos = [infos]
 
         turn_white = board.turn == chess.WHITE
         scored: List[Tuple[chess.Move, float]] = []
-        seen_moves = set()
+        seen_moves: set[chess.Move] = set()
         for inf in infos:
             pv = inf.get("pv")
             sc = inf.get("score")
@@ -777,65 +1014,161 @@ class VSMatchEngine:
             return random.choice(legal_list), 0.0
 
         scored.sort(key=lambda x: x[1], reverse=True)
-        best_mv, best_cp = scored[0]
+        true_best_cp = scored[0][1]
 
-        # 3. Mate-in-1 Defense Safety Filter (prevents missing 25. Qh6 -> 26. Qh8#!)
-        if random.random() < prof["avoid_mate1"]:
+        # If bot rolled to miss Mate-in-1, remove those mate-in-1 moves from candidate pool
+        if missed_mate1_set:
+            non_m1 = [(mv, cp) for mv, cp in scored if mv not in missed_mate1_set]
+            if non_m1:
+                scored = non_m1
+
+        # 3. Mate-in-1 Defense Safety Filter (beginners can genuinely walk into mate-in-1!)
+        avoid_m1_active = random.random() < prof["avoid_mate1"]
+        if avoid_m1_active:
             safe_scored = [(mv, cp) for mv, cp in scored if not _allows_opponent_mate1(board, mv)]
             if safe_scored:
                 scored = safe_scored
-                best_mv, best_cp = scored[0]
 
-        # Also avoid walking into forced mate-in-N when non-mated moves exist (1000+ Elo)
-        if elo >= 1000 and best_cp > -2000.0:
+        # Avoid walking into forced mate-in-N & convert forced mates cleanly at club+ level (1200+ Elo)
+        if elo >= 1200 and scored[0][1] > -2000.0:
             non_mated = [(mv, cp) for mv, cp in scored if cp > -2000.0]
             if non_mated:
                 scored = non_mated
-
-        # Convert forced winning mates cleanly (1000+ Elo)
-        if elo >= 1000 and best_cp >= 2200.0:
+        if elo >= 1200 and scored[0][1] >= 2200.0:
             winning_mates = [(mv, cp) for mv, cp in scored if cp >= 2200.0]
             if winning_mates:
                 return winning_mates[0][0], 0.0
 
-        # 4. Obvious Free Piece / Tactical Capture Punishment
+        best_mv, best_cp = scored[0]
+        ref_best_cp = max(true_best_cp, best_cp)
+
+        # Build Win%-drop annotated candidates: (move, cp, wp_drop)
+        with_wp: List[Tuple[chess.Move, float, float]] = [
+            (mv, cp, _wp_loss(ref_best_cp, cp)) for mv, cp in scored
+        ]
+
+        # 4. Obvious Free Piece / Tactical Capture Punishment (and authentic tactical blindness when missed!)
         if board.is_capture(best_mv):
             cap_p = board.piece_at(best_mv.to_square)
             if cap_p and cap_p.piece_type in (chess.QUEEN, chess.ROOK, chess.BISHOP, chess.KNIGHT):
-                second_cp = scored[1][1] if len(scored) >= 2 else (best_cp - 400.0)
-                if (best_cp - second_cp) >= 180.0 and random.random() < prof["see_free"]:
-                    return best_mv, 0.0
+                second_wp = _win_prob(scored[1][1]) if len(scored) >= 2 else max(0.0, _win_prob(best_cp) - 35.0)
+                wp_gap = _win_prob(best_cp) - second_wp
+                if wp_gap >= 14.0:
+                    if random.random() < prof["see_free"]:
+                        return best_mv, 0.0
+                    # Genuinely missed the free piece — choose a human-looking alternative instead!
+                    alt_pool = [c for c in with_wp if c[2] >= 6.0]
+                    if alt_pool:
+                        max_miss_wp = max(32.0, float(prof["blunder_max_wp"]) + 10.0)
+                        picked = _select_from_wp_band(
+                            board, alt_pool, 10.0, max_miss_wp, elo, recent_moves, min_fallback_wp=6.0
+                        )
+                        if picked is not None:
+                            return picked
 
-        # 5. Elo-calibrated error ceiling (prevent consecutive blunders & absurd queen hangs!)
-        max_loss = float(prof["max_loss"])
-        if last_loss >= 120.0:
-            # Never make back-to-back blunders — play cleanly right after a mistake!
-            max_loss = min(max_loss, 45.0)
-        elif prof["p_blunder"] > 0.0 and random.random() < prof["p_blunder"]:
-            max_loss = float(prof["blunder_cap"])
+        # 5. Tiered Human Move-Quality Roll (Blunder / Mistake / Inaccuracy / Solid Boltzmann)
+        p_blunder = float(prof["p_blunder"])
+        p_mistake = float(prof["p_mistake"])
+        p_inacc = float(prof["p_inacc"])
 
-        pool: List[Tuple[chess.Move, float]] = []
-        for mv, cp in scored:
-            eff_loss = _effective_loss_cp(best_cp, cp)
-            if eff_loss <= max_loss:
-                pool.append((mv, eff_loss))
+        # Keep move 1 natural (no 1. h3 / 1. f3 / 1. g4 weirdness on move 1; full Elo errors start from move 2+)
+        if board.fullmove_number <= 1:
+            p_blunder = 0.0
+            p_mistake = 0.0
+            p_inacc = 0.0
+        # Soft anti-tilt ONLY for club+ bots (1200+); beginners (400-1000) can make back-to-back mistakes!
+        elif elo >= 1200 and last_loss >= 16.0:
+            p_blunder *= 0.45
+            p_mistake *= 0.70
+
+        roll = random.random()
+
+        # 5a. Blunder Band (real human piece hangs, tactical oversights, blown advantages)
+        if p_blunder > 0.0 and roll < p_blunder:
+            b_min = float(prof["blunder_min_wp"])
+            b_max = float(prof["blunder_max_wp"])
+            # If open board (>mpv legal moves) has no move reaching blunder_min_wp yet, probe 8 plausible unseen moves!
+            if elo <= 1050 and len(seen_moves) < len(legal_list) and not any(c[2] >= b_min for c in with_wp):
+                unseen = [mv for mv in legal_list if mv not in seen_moves and mv not in missed_mate1_set]
+                if avoid_m1_active:
+                    unseen = [mv for mv in unseen if not _allows_opponent_mate1(board, mv)]
+                if unseen:
+                    unseen.sort(
+                        key=lambda mv: _human_plausibility_score(board, mv, elo, recent_moves) + random.uniform(-10.0, 10.0),
+                        reverse=True,
+                    )
+                    probe = unseen[:8]
+                    try:
+                        p_infos = eng.analyse(
+                            board,
+                            chess.engine.Limit(depth=4, time=0.07),
+                            multipv=len(probe),
+                            root_moves=probe,
+                        )
+                        if isinstance(p_infos, dict):
+                            p_infos = [p_infos]
+                        for inf in p_infos:
+                            pv = inf.get("pv")
+                            sc = inf.get("score")
+                            if pv and sc and pv[0] not in seen_moves:
+                                pmv = pv[0]
+                                seen_moves.add(pmv)
+                                pcp = _pov_cp_value(sc.white() if turn_white else sc.black())
+                                with_wp.append((pmv, pcp, _wp_loss(ref_best_cp, pcp)))
+                    except Exception:
+                        pass
+
+            picked = _select_from_wp_band(board, with_wp, b_min, b_max, elo, recent_moves, min_fallback_wp=10.0)
+            if picked is not None:
+                return picked
+
+        # 5b. Mistake Band
+        elif p_mistake > 0.0 and roll < (p_blunder + p_mistake):
+            m_min = float(prof["mistake_min_wp"])
+            m_max = float(prof["mistake_max_wp"])
+            picked = _select_from_wp_band(board, with_wp, m_min, m_max, elo, recent_moves, min_fallback_wp=5.5)
+            if picked is not None:
+                return picked
+
+        # 5c. Inaccuracy Band
+        elif p_inacc > 0.0 and roll < (p_blunder + p_mistake + p_inacc):
+            i_min = float(prof["inacc_min_wp"])
+            i_max = float(prof["inacc_max_wp"])
+            picked = _select_from_wp_band(board, with_wp, i_min, i_max, elo, recent_moves, min_fallback_wp=2.5)
+            if picked is not None:
+                return picked
+
+        # 6. Solid / Good Play: Boltzmann softmax in Win% space over principled human candidates
+        solid_max_wp = float(prof["solid_max_wp"])
+        temp_wp = float(prof["temp_wp"])
+        if board.fullmove_number <= 1:
+            solid_max_wp = min(solid_max_wp, 5.0)
+            temp_wp = min(temp_wp, 3.0)
+        pool = [(mv, wp_drop) for mv, _cp, wp_drop in with_wp if wp_drop <= solid_max_wp]
+        if board.fullmove_number <= 1:
+            # Prefer natural first moves (center pawns / knights / b3 / g3 / c4) over edge pawns a3/h3/a4/h4
+            nat_pool = [
+                (mv, wp) for mv, wp in pool
+                if chess.square_file(mv.to_square) not in (0, 7)
+            ]
+            if nat_pool:
+                pool = nat_pool
+        else:
+            non_king_pool = [(mv, wp) for mv, wp in pool if not _is_absurd_early_king_move(board, mv)]
+            if non_king_pool:
+                pool = non_king_pool
         if not pool:
-            return best_mv, 0.0
-        if len(pool) == 1 or prof["temp"] <= 0.01:
+            return best_mv, with_wp[0][2]
+        if len(pool) == 1 or temp_wp <= 0.01:
             return pool[0][0], pool[0][1]
 
-        # 6. Boltzmann / Softmax selection over human-principled utility (best move always most likely!)
-        temp = float(prof["temp"])
-        if last_loss >= 120.0:
-            temp = max(6.0, temp * 0.45)
-
         utilities: List[float] = []
-        for mv, eff_loss in pool:
-            bonus = _strategic_bonus_cp(board, mv, style, elo, recent_moves)
-            utilities.append(-eff_loss + bonus)
+        for mv, wp_drop in pool:
+            bonus_wp = _strategic_bonus_cp(board, mv, style, elo, recent_moves) / 12.0
+            utilities.append(-wp_drop + bonus_wp)
 
         max_u = max(utilities)
-        weights = [math.exp(max(-40.0, (u - max_u) / temp)) for u in utilities]
+        weights = [math.exp(max(-40.0, (u - max_u) / temp_wp)) for u in utilities]
         idx = random.choices(range(len(pool)), weights=weights, k=1)[0]
         return pool[idx][0], pool[idx][1]
 
