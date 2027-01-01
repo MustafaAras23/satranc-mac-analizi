@@ -337,11 +337,14 @@ def parse_game_input(raw_text: str, custom_fen: Optional[str] = None) -> Dict[st
             "fen_after": fen_after,
         })
 
-    # Detect opening only from standard start position
+    # Detect opening only from standard start position (7,982 named ECO + 275,513-pos master Polyglot book)
     opening_info = None
     last_book_ply = 0
     if start_fen == chess.STARTING_FEN:
-        opening_info, last_book_ply = detect_game_opening(fens_after)
+        opening_info, last_book_ply = detect_game_opening(
+            fens_after,
+            moves_uci=[m["uci"] for m in moves_data],
+        )
 
     # Determine result string
     result = headers.get("Result", "*")

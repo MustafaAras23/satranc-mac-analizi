@@ -4579,7 +4579,7 @@
     el.openingsCatalog.classList.add("hidden");
     el.openingLessonView.classList.remove("hidden");
     el.lessonTitle.textContent = "Serbest Açılış Gezgini";
-    el.lessonEcoBadge.textContent = "7.982 ECO";
+    el.lessonEcoBadge.textContent = "275B+ Konum";
     el.lessonSummary.textContent =
       "Tahtada istediğin her açılış hamlesini özgürce oyna — anında tüm kitap alternatiflerini, transpozisyonları ve Stockfish 19 değerlendirmesini gör.";
     el.lessonVariationsRow.classList.add("hidden");
@@ -5090,7 +5090,12 @@
         row.type = "button";
         row.className = `book-move-row ${c.badge === "main" ? "is-main" : c.badge === "variation" ? "is-variation" : ""}`;
         const sanTxt = state.notation === "tr" ? c.tr_san || c.san : c.san;
-        const depthTxt = c.branch_count > 0 ? `${c.branch_count} devam` : c.eco || "";
+        const depthTxt =
+          c.master_pct >= 2
+            ? `%${c.master_pct}`
+            : c.branch_count > 0
+              ? `${c.branch_count} devam`
+              : c.eco || "";
         const titleTxt = c.variation_name || c.opening_name || "";
         row.innerHTML = `
           <div class="book-move-head">

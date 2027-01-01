@@ -5,7 +5,7 @@ from __future__ import annotations
 from typing import Any, Dict, List, Optional, Tuple
 import chess
 
-from openings import get_eco_book_index, lookup_position_opening
+from openings import get_eco_book_index, get_master_book_moves, lookup_position_opening
 from parser import legal_moves_map, san_to_turkish
 
 # Each lesson:
@@ -1782,9 +1782,10 @@ def explore_opening_fen(
     variation_id: Optional[str] = None,
 ) -> Dict[str, Any]:
     """
-    Explore ALL known opening continuations from any FEN using both:
-    - All 24 curated lessons + ~60 Turkish-annotated variations
-    - Full 7,982-position CC0 Lichess ECO + Turkish database (supports transpositions!)
+    Explore ALL known opening continuations from any FEN using:
+    - All 24 curated lessons + 64 Turkish-annotated variations
+    - 7,982-position named Turkish ECO database (transposition-aware)
+    - 319,664-entry / 275,513-position Polyglot master opening book (real GM play frequencies!)
     Returns detected opening, legal moves, and ranked alternative book continuations.
     """
     _ensure_compiled()
@@ -1794,6 +1795,11 @@ def explore_opening_fen(
     eco_idx = get_eco_book_index()
     pos_opening = lookup_position_opening(board)
 
+    # Query 275,513-position master Polyglot book (~0.01ms) for deep theory + real GM frequencies!
+    master_entries = get_master_book_moves(board)
+    master_total_w = sum(w for _, w in master_entries) or 1
+    master_map: Dict[str, int] = {mv.uci(): w for mv, w in master_entries}
+
     fkey = _fen_key(board.fen())
     curated_map = _FEN_TRANSITIONS.get(fkey, {})
     continuations: List[Dict[str, Any]] = []
@@ -1801,6 +1807,7 @@ def explore_opening_fen(
     for mv in board.legal_moves:
         uci = mv.uci()
         cur = curated_map.get(uci)
+        master_w = master_map.get(uci, 0)
 
         san = board.san(mv)
         tr_san = san_to_turkish(san)
@@ -1814,16 +1821,27 @@ def explore_opening_fen(
         child_key = _fen_key(child_fen)
         eco_hit = eco_idx.get(child_key)
 
-        if cur is None and eco_hit is None:
+        if cur is None and eco_hit is None and master_w <= 0:
             board.pop()
             continue
 
         child_branches = _count_eco_children(board, eco_idx)
+        if child_branches == 0 and master_w > 0:
+            child_branches = len(get_master_book_moves(board))
         is_chk = board.is_check()
         board.pop()
 
-        eco_code = eco_hit[0] if eco_hit else (cur["openings"][0]["eco"] if cur and cur["openings"] else "")
-        opening_name = eco_hit[1] if eco_hit else (cur["openings"][0]["name"] if cur and cur["openings"] else "")
+        master_pct = int(round((master_w / master_total_w) * 100)) if master_w > 0 else 0
+        eco_code = (
+            eco_hit[0]
+            if eco_hit
+            else (cur["openings"][0]["eco"] if cur and cur["openings"] else (pos_opening["eco"] if pos_opening else ""))
+        )
+        opening_name = (
+            eco_hit[1]
+            if eco_hit
+            else (cur["openings"][0]["name"] if cur and cur["openings"] else (pos_opening["name"] if pos_opening else "Usta Teorisi"))
+        )
 
         # Determine badge, priority, variation match, and best Turkish note
         badge = "book"
@@ -1834,7 +1852,6 @@ def explore_opening_fen(
         priority = 0
 
         if cur is not None:
-            # Prefer note matching active lesson + variation, then active lesson, then general curated note
             notes_by_key = cur.get("notes_by_key") or {}
             if lesson_id and variation_id and (lesson_id, variation_id) in notes_by_key:
                 note = notes_by_key[(lesson_id, variation_id)]
@@ -1853,31 +1870,35 @@ def explore_opening_fen(
                 badge_label = "Seçili Çizgi" if not exact_var["is_main"] else "Ana Çizgi"
                 matched_var_id = exact_var["variation_id"]
                 matched_var_name = exact_var["variation_name"]
-                priority = 1000
+                priority = 1200
             elif lesson_vars:
                 v0 = lesson_vars[0]
                 badge = "variation"
                 badge_label = "Yan Varyant"
                 matched_var_id = v0["variation_id"]
                 matched_var_name = v0["variation_name"]
-                priority = 750
+                priority = 850
             else:
                 badge = "lesson"
                 badge_label = "Ders Teorisi"
-                priority = 450 + min(150, len(cur["openings"]) * 25)
-        else:
+                priority = 520 + min(150, len(cur["openings"]) * 25)
+        elif eco_hit is not None:
             low_name = opening_name.lower()
             if "gambit" in low_name or "trap" in low_name or "tuzak" in low_name:
                 badge = "gambit"
                 badge_label = "Gambit"
-                priority = 120
+                priority = 220
             else:
                 badge = "book"
-                badge_label = "ECO Teori"
-                priority = 100
+                badge_label = "Usta Teori" if master_pct >= 8 else "ECO Teori"
+                priority = 180
+        else:
+            badge = "book"
+            badge_label = "Usta Kitabı"
+            priority = 150
 
-        # Boost popular mainlines cleanly via ECO subtree richness
-        rank_score = priority + child_branches * 18 + (35 if cur else 0)
+        # Boost popular master mainlines cleanly via GM play share + subtree richness
+        rank_score = priority + master_pct * 4 + child_branches * 12 + (40 if cur else 0)
 
         continuations.append({
             "uci": uci,
@@ -1897,12 +1918,12 @@ def explore_opening_fen(
             "variation_id": matched_var_id,
             "variation_name": matched_var_name,
             "branch_count": child_branches,
+            "master_pct": master_pct,
             "related_lessons": cur["openings"][:3] if cur else [],
             "_rank": rank_score,
         })
 
-    continuations.sort(key=lambda x: (-x["_rank"], -x["branch_count"], x["san"]))
-    # Cap at 14 clean top continuations (all curated moves + top ECO lines)
+    continuations.sort(key=lambda x: (-x["_rank"], -x["master_pct"], -x["branch_count"], x["san"]))
     trimmed: List[Dict[str, Any]] = []
     for item in continuations:
         if len(trimmed) < 14 or item["badge"] in ("main", "variation", "lesson"):

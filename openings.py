@@ -3,12 +3,15 @@
 from __future__ import annotations
 
 import json
+import threading
 from pathlib import Path
 from typing import Dict, List, Optional, Tuple
 import chess
+import chess.polyglot
 
 DATA_DIR = Path(__file__).resolve().parent / "data"
 ECO_INDEX_JSON = DATA_DIR / "eco_book_index.json"
+MASTER_BOOK_BIN = DATA_DIR / "master_book.bin"
 
 # (ECO, Turkish Name, English Name, SAN move sequence)
 OPENING_LINES: List[Tuple[str, str, str, str]] = [
@@ -156,6 +159,60 @@ OPENING_LINES: List[Tuple[str, str, str, str]] = [
 ]
 
 _BOOK_INDEX: Optional[Dict[str, Tuple[str, str, str]]] = None
+_POLYGLOT_READER: Optional[chess.polyglot.MemoryMappedReader] = None
+_POLYGLOT_LOCK = threading.Lock()
+_POLYGLOT_MISSING = False
+
+
+def _get_polyglot_reader() -> Optional[chess.polyglot.MemoryMappedReader]:
+    """Lazily open the 275,513-position Polyglot master opening book (zero-copy mmap, ~0.01ms lookups)."""
+    global _POLYGLOT_READER, _POLYGLOT_MISSING
+    if _POLYGLOT_MISSING:
+        return None
+    if _POLYGLOT_READER is None:
+        with _POLYGLOT_LOCK:
+            if _POLYGLOT_READER is None and not _POLYGLOT_MISSING:
+                if MASTER_BOOK_BIN.is_file():
+                    try:
+                        _POLYGLOT_READER = chess.polyglot.open_reader(str(MASTER_BOOK_BIN))
+                    except Exception:
+                        _POLYGLOT_MISSING = True
+                else:
+                    _POLYGLOT_MISSING = True
+    return _POLYGLOT_READER
+
+
+def get_master_book_moves(board: chess.Board) -> List[Tuple[chess.Move, int]]:
+    """Return sorted (move, weight) entries from master_book.bin for `board` (~0.01ms)."""
+    rdr = _get_polyglot_reader()
+    if rdr is None:
+        return []
+    with _POLYGLOT_LOCK:
+        try:
+            entries = list(rdr.find_all(board))
+        except Exception:
+            return []
+    out: List[Tuple[chess.Move, int]] = []
+    for e in entries:
+        if e.move in board.legal_moves:
+            out.append((e.move, int(e.weight)))
+    out.sort(key=lambda x: -x[1])
+    return out
+
+
+def is_master_book_move(board_before: chess.Board, move: chess.Move) -> bool:
+    """Return True if `move` is present in master_book.bin from `board_before`."""
+    rdr = _get_polyglot_reader()
+    if rdr is None:
+        return False
+    with _POLYGLOT_LOCK:
+        try:
+            for e in rdr.find_all(board_before):
+                if e.move == move:
+                    return True
+        except Exception:
+            return False
+    return False
 
 
 def _fen_key(board: chess.Board) -> str:
@@ -215,22 +272,40 @@ def lookup_position_opening(board: chess.Board) -> Optional[Dict[str, str]]:
     return {"eco": eco, "name": tr_name, "english": en_name}
 
 
-def detect_game_opening(fens_after_moves: List[str]) -> Tuple[Optional[Dict[str, str]], int]:
+def detect_game_opening(
+    fens_after_moves: List[str],
+    moves_uci: Optional[List[str]] = None,
+) -> Tuple[Optional[Dict[str, str]], int]:
     """
-    Given the list of FENs after each ply (1-indexed moves),
+    Given the list of FENs after each ply (1-indexed moves) and optional UCI move list,
     returns (deepest_opening_dict, last_book_ply_index_1based).
-    Allows early opening transpositions while ignoring accidental late-game transpositions.
+    Combines the 7,982-position named Turkish ECO index with the 275,513-position
+    Polyglot master opening book (data/master_book.bin) for deep Chess.com-grade book detection!
     """
     idx = _ensure_index()
     last_opening: Optional[Dict[str, str]] = None
     last_book_ply = 0
+    board = chess.Board()
 
     for i, fen in enumerate(fens_after_moves[:28]):
+        ply = i + 1
+        in_poly = False
+        if moves_uci is not None and i < len(moves_uci):
+            try:
+                mv = chess.Move.from_uci(moves_uci[i])
+                if mv in board.legal_moves:
+                    in_poly = is_master_book_move(board, mv)
+                    board.push(mv)
+            except ValueError:
+                pass
+
         key = " ".join(fen.split(" ")[:4])
         hit = idx.get(key)
-        if hit and (i < 10 or (i + 1) <= last_book_ply + 4):
+        if hit and (i < 10 or ply <= last_book_ply + 4):
             eco, tr_name, en_name = hit
             last_opening = {"eco": eco, "name": tr_name, "english": en_name}
-            last_book_ply = i + 1
+            last_book_ply = ply
+        elif in_poly and (ply == last_book_ply + 1 or (i < 6 and ply <= last_book_ply + 2)):
+            last_book_ply = ply
 
     return last_opening, last_book_ply

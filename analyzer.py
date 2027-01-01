@@ -74,29 +74,33 @@ def move_accuracy_from_win_loss(win_loss: float) -> float:
     return max(0.0, min(100.0, acc))
 
 
-def aggregate_accuracy(accuracies: List[float], win_pcts: List[float]) -> float:
-    """Compute realistic overall accuracy blending volatility-weighted mean and harmonic mean."""
+def aggregate_accuracy(
+    accuracies: List[float],
+    win_pcts: List[float],
+    win_losses: Optional[List[float]] = None,
+    is_books: Optional[List[bool]] = None,
+) -> float:
+    """
+    CAPS2-aligned Expected-Points-Loss (EPL) game accuracy (0..100).
+    Maps book-deweighted average Win% loss smoothly via 100 * exp(-0.065 * avg_wl),
+    avoiding harmonic-mean collapse when a player makes 2-3 isolated blunders in an otherwise strong game,
+    and preventing opening book length from inflating or deflating accuracy.
+    """
+    if win_losses:
+        n = len(win_losses)
+        books = is_books if (is_books and len(is_books) == n) else [False] * n
+        weights = [0.25 if bk else 1.0 for bk in books]
+        w_sum = sum(weights) or 1.0
+        eff_wls = [0.0 if bk else max(0.0, float(wl)) for wl, bk in zip(win_losses, books)]
+        avg_wl = sum(wl * w for wl, w in zip(eff_wls, weights)) / w_sum
+        acc = 100.0 * math.exp(-0.065 * avg_wl)
+        return round(max(0.0, min(100.0, acc)), 1)
+
     if not accuracies:
         return 0.0
     if len(accuracies) == 1:
         return round(accuracies[0], 1)
-
-    # Volatility weights: positions where win% swings more matter slightly more
-    weights: List[float] = []
-    for i in range(len(accuracies)):
-        window = win_pcts[max(0, i - 1) : min(len(win_pcts), i + 2)]
-        if len(window) >= 2:
-            mean_w = sum(window) / len(window)
-            std_w = math.sqrt(sum((x - mean_w) ** 2 for x in window) / len(window))
-        else:
-            std_w = 0.0
-        weights.append(max(0.5, min(12.0, std_w)))
-
-    weighted_mean = sum(a * w for a, w in zip(accuracies, weights)) / sum(weights)
-    # Harmonic mean with realistic floor (6.0) so severe blunders properly lower overall accuracy
-    harmonic = len(accuracies) / sum(1.0 / max(6.0, a) for a in accuracies)
-    blended = (weighted_mean + harmonic) / 2.0
-    return round(max(0.0, min(100.0, blended)), 1)
+    return round(max(0.0, min(100.0, sum(accuracies) / len(accuracies))), 1)
 
 
 def score_to_eval(score: chess.engine.PovScore, board: chess.Board) -> Dict[str, Any]:
@@ -774,6 +778,10 @@ class GameAnalysisController:
             black_accs: List[float] = []
             white_wins: List[float] = []
             black_wins: List[float] = []
+            white_wls: List[float] = []
+            black_wls: List[float] = []
+            white_books: List[bool] = []
+            black_books: List[bool] = []
             white_cpls: List[int] = []
             black_cpls: List[int] = []
             white_counts = {k: 0 for k in CLASSIFICATIONS}
@@ -849,11 +857,15 @@ class GameAnalysisController:
                 if move_rec["color"] == "white":
                     white_accs.append(cls_data["accuracy"])
                     white_wins.append(eval_curr["win_pct"])
+                    white_wls.append(cls_data["win_loss"])
+                    white_books.append(cls_data["classification"] == "book")
                     white_cpls.append(cls_data["cp_loss"])
                     white_counts[cls_data["classification"]] += 1
                 else:
                     black_accs.append(cls_data["accuracy"])
                     black_wins.append(100.0 - eval_curr["win_pct"])
+                    black_wls.append(cls_data["win_loss"])
+                    black_books.append(cls_data["classification"] == "book")
                     black_cpls.append(cls_data["cp_loss"])
                     black_counts[cls_data["classification"]] += 1
 
@@ -900,14 +912,14 @@ class GameAnalysisController:
                 "opening": parsed["opening"],
                 "white": {
                     "name": parsed["headers"]["White"],
-                    "accuracy": aggregate_accuracy(white_accs, white_wins),
+                    "accuracy": aggregate_accuracy(white_accs, white_wins, white_wls, white_books),
                     "acpl": round(sum(white_cpls) / len(white_cpls), 1) if white_cpls else 0.0,
                     "counts": white_counts,
                     "moves": len(white_accs),
                 },
                 "black": {
                     "name": parsed["headers"]["Black"],
-                    "accuracy": aggregate_accuracy(black_accs, black_wins),
+                    "accuracy": aggregate_accuracy(black_accs, black_wins, black_wls, black_books),
                     "acpl": round(sum(black_cpls) / len(black_cpls), 1) if black_cpls else 0.0,
                     "counts": black_counts,
                     "moves": len(black_accs),

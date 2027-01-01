@@ -373,7 +373,7 @@ class SaboXTTSEngine:
             self._ready.set()
 
     def status(self) -> Dict[str, Any]:
-        spk_label = "Sabo (Fine-Tuned v4 Mega)" if self._finetuned else ("Sabo" if self._sabo_latents is not None else "Custom")
+        spk_label = "Sabo (Fine-Tuned v5 Ultra)" if self._finetuned else ("Sabo" if self._sabo_latents is not None else "Custom")
         return {
             "ok": self._error is None,
             "ready": self._ready.is_set() and self._model is not None and self._error is None,
@@ -402,7 +402,7 @@ class SaboXTTSEngine:
                     use_sabo = True
 
         if use_sabo and self._sabo_latents is not None:
-            return self._sabo_latents[0], self._sabo_latents[1], "sabo_ft_v4_mega_s24_r5"
+            return self._sabo_latents[0], self._sabo_latents[1], "sabo_ft_v5_ultra_ep14"
 
         p = Path(speaker_wav)
         if not p.is_file():
