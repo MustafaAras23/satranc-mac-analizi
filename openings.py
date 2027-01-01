@@ -200,6 +200,11 @@ def _ensure_index() -> Dict[str, Tuple[str, str, str]]:
     return index
 
 
+def get_eco_book_index() -> Dict[str, Tuple[str, str, str]]:
+    """Return the full loaded ECO position index (7,982+ positions, fen_key -> (eco, tr_name, en_name))."""
+    return _ensure_index()
+
+
 def lookup_position_opening(board: chess.Board) -> Optional[Dict[str, str]]:
     """Return opening dict if current board position is in the opening book."""
     idx = _ensure_index()

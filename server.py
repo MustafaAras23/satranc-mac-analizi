@@ -699,8 +699,10 @@ class AnalyzerRequestHandler(BaseHTTPRequestHandler):
             try:
                 data = self._read_json_body()
                 fen = data.get("fen") or chess.STARTING_FEN
-                conts = explore_opening_fen(fen)
-                self._send_json({"ok": True, "continuations": conts})
+                lesson_id = data.get("lesson_id") or None
+                variation_id = data.get("variation_id") or None
+                res = explore_opening_fen(fen, lesson_id=lesson_id, variation_id=variation_id)
+                self._send_json({"ok": True, **res})
             except Exception as exc:
                 self._send_json({"ok": False, "error": str(exc)}, status=HTTPStatus.BAD_REQUEST)
             return

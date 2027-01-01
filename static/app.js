@@ -128,14 +128,24 @@
     historyFavOnly: false,
     historyItems: [],
 
-    // Openings Trainer state
+    // Openings Studio 2.0 state (Multi-Variation + 7,982-pos ECO Explorer + Free Branching)
     openingsCatalog: [],
     openingCategory: "all",
     activeLesson: null,
-    lessonMode: "study", // "study" | "practice"
+    activeVariationId: "main",
+    openingFreeMode: false,
+    lessonMode: "study", // "study" | "practice" | "explore"
     lessonPly: 0,
+    openingBranch: [],
+    openingExplorerData: null,
+    openingEngineData: null,
+    openingSfEnabled: true,
+    openingExploreSeq: 0,
+    openingHoverArrow: null,
     practiceHintArrow: null,
     practiceBusy: false,
+    practiceFlexible: true,
+    practiceAltPending: null,
     lastBubbleText: "",
 
     // VS Match Arena state
@@ -390,11 +400,30 @@
     lessonTitle: $("lessonTitle"),
     lessonEcoBadge: $("lessonEcoBadge"),
     lessonSummary: $("lessonSummary"),
+    lessonVariationsRow: $("lessonVariationsRow"),
+    openingBranchBanner: $("openingBranchBanner"),
+    openingBranchEco: $("openingBranchEco"),
+    openingBranchMoves: $("openingBranchMoves"),
     practiceBox: $("practiceBox"),
     practiceStatus: $("practiceStatus"),
     practiceCounter: $("practiceCounter"),
     practiceProgress: $("practiceProgress"),
+    practiceAltRow: $("practiceAltRow"),
+    practiceAltText: $("practiceAltText"),
+    practiceFlexToggle: $("practiceFlexToggle"),
     lessonStepsWrap: $("lessonStepsWrap"),
+    lessonNavRow: $("lessonNavRow"),
+    openingExplorerCard: $("openingExplorerCard"),
+    openingLiveEval: $("openingLiveEval"),
+    openingSfToggleBtn: $("openingSfToggleBtn"),
+    openingLivePositionName: $("openingLivePositionName"),
+    openingBookList: $("openingBookList"),
+    openingEngineSection: $("openingEngineSection"),
+    openingEngineDepth: $("openingEngineDepth"),
+    openingEngineList: $("openingEngineList"),
+    openingSparElo: $("openingSparElo"),
+    openingSparSide: $("openingSparSide"),
+    lessonIdeasCard: $("lessonIdeasCard"),
     lessonIdeasList: $("lessonIdeasList"),
     lessonTrapTip: $("lessonTrapTip"),
     vsLobby: $("vsLobby"),
@@ -1854,6 +1883,22 @@
   }
 
   // --- Active Board Position Helpers ---
+  function isInOpeningStudio() {
+    return Boolean(state.activeLesson || state.openingFreeMode);
+  }
+
+  function getActiveLessonVariation() {
+    if (!state.activeLesson) return null;
+    const vars = state.activeLesson.variations || [];
+    return vars.find((v) => v.id === state.activeVariationId) || vars[0] || null;
+  }
+
+  function getActiveLessonSteps() {
+    const v = getActiveLessonVariation();
+    if (v && Array.isArray(v.steps)) return v.steps;
+    return state.activeLesson?.steps || [];
+  }
+
   function getActiveFen() {
     if (state.pvpActive) {
       return state.pvpFen;
@@ -1864,9 +1909,16 @@
     if (state.puzzleActive && state.puzzle) {
       return state.puzzleFen;
     }
-    if (state.activeLesson) {
-      if (state.lessonPly === 0) return state.activeLesson.start_fen;
-      return state.activeLesson.steps[state.lessonPly - 1].fen_after;
+    if (isInOpeningStudio()) {
+      if (state.openingBranch.length > 0) {
+        return state.openingBranch[state.openingBranch.length - 1].fen;
+      }
+      if (state.activeLesson) {
+        const steps = getActiveLessonSteps();
+        if (state.lessonPly === 0 || !steps.length) return state.activeLesson.start_fen;
+        return steps[Math.min(state.lessonPly, steps.length) - 1].fen_after;
+      }
+      return START_FEN;
     }
     if (state.exploring && state.exploreStack.length > 0) {
       return state.exploreStack[state.exploreStack.length - 1].fen;
@@ -1888,9 +1940,15 @@
     if (state.puzzleActive && state.puzzle) {
       return state.puzzleLastMove;
     }
-    if (state.activeLesson) {
-      if (state.lessonPly === 0) return null;
-      return state.activeLesson.steps[state.lessonPly - 1];
+    if (isInOpeningStudio()) {
+      if (state.openingBranch.length > 0) {
+        return state.openingBranch[state.openingBranch.length - 1];
+      }
+      if (state.activeLesson && state.lessonPly > 0) {
+        const steps = getActiveLessonSteps();
+        if (steps.length) return steps[Math.min(state.lessonPly, steps.length) - 1];
+      }
+      return null;
     }
     if (state.exploring && state.exploreStack.length > 0) {
       return state.exploreStack[state.exploreStack.length - 1];
@@ -1907,6 +1965,9 @@
   function getActiveEval() {
     if (state.vsActive && state.vsEval) {
       return state.vsEval;
+    }
+    if (isInOpeningStudio() && state.openingEngineData) {
+      return state.openingEngineData;
     }
     if (state.exploring && state.exploreAnalysis) {
       return state.exploreAnalysis;
@@ -2713,12 +2774,38 @@
         if (state.puzzleHintArrow) {
           svg += buildArrowSvg(state.puzzleHintArrow.from, state.puzzleHintArrow.to, "#22c55e", 0.92, 15);
         }
-      } else if (state.activeLesson) {
-        if (state.lessonMode === "practice" && state.practiceHintArrow) {
-          svg += buildArrowSvg(state.practiceHintArrow.from, state.practiceHintArrow.to, "#22c55e", 0.9, 15);
-        } else if (state.lessonMode === "study" && state.lessonPly < state.activeLesson.steps.length) {
-          const nextSt = state.activeLesson.steps[state.lessonPly];
-          svg += buildArrowSvg(nextSt.from, nextSt.to, "#22c55e", 0.72, 13);
+      } else if (isInOpeningStudio()) {
+        if (state.openingHoverArrow) {
+          svg += buildArrowSvg(
+            state.openingHoverArrow.from,
+            state.openingHoverArrow.to,
+            state.openingHoverArrow.color || "#38bdf8",
+            0.92,
+            15
+          );
+        } else if (state.lessonMode === "practice") {
+          if (state.practiceHintArrow) {
+            svg += buildArrowSvg(state.practiceHintArrow.from, state.practiceHintArrow.to, "#22c55e", 0.9, 15);
+          }
+        } else if (state.openingBranch.length === 0 && state.activeLesson && state.lessonMode === "study") {
+          const steps = getActiveLessonSteps();
+          const mainNext = state.lessonPly < steps.length ? steps[state.lessonPly] : null;
+          // Show subtle sideline arrows first, then crisp main-line arrow on top
+          const conts = state.openingExplorerData?.continuations || [];
+          let altShown = 0;
+          for (const c of conts) {
+            if (mainNext && c.uci === mainNext.uci) continue;
+            if (c.badge === "variation" || c.badge === "gambit") {
+              svg += buildArrowSvg(c.from, c.to, c.badge === "gambit" ? "#fb7185" : "#38bdf8", 0.42, 10);
+              altShown++;
+              if (altShown >= 2) break;
+            }
+          }
+          if (mainNext) {
+            svg += buildArrowSvg(mainNext.from, mainNext.to, "#22c55e", 0.78, 13);
+          }
+        } else if (state.openingSfEnabled && state.openingEngineData?.best_from && state.openingEngineData?.best_to) {
+          svg += buildArrowSvg(state.openingEngineData.best_from, state.openingEngineData.best_to, "#22d3ee", 0.74, 13);
         }
       } else if (state.hoverArrow) {
         svg += buildArrowSvg(state.hoverArrow.from, state.hoverArrow.to, "#38bdf8", 0.9, 14);
@@ -2994,19 +3081,13 @@
       return;
     }
 
-    // Interactive Opening Practice Mode!
-    if (state.activeLesson && state.lessonMode === "practice") {
-      handleOpeningPracticeMove(uci);
-      return;
-    }
-    // If studying an opening and user drags a piece manually, step forward if it matches next lesson move
-    if (state.activeLesson && state.lessonMode === "study") {
-      const nextSt = state.activeLesson.steps[state.lessonPly];
-      if (nextSt && nextSt.uci === uci) {
-        goToLessonPly(state.lessonPly + 1);
+    // Interactive Opening Studio 2.0 (Practice with flexible alternatives + Free branching in Study/Explore!)
+    if (isInOpeningStudio()) {
+      if (state.activeLesson && state.lessonMode === "practice") {
+        handleOpeningPracticeMove(uci);
+      } else {
+        handleOpeningStudioMove(uci);
       }
-      state.selectedSq = null;
-      renderBoard();
       return;
     }
 
@@ -3851,8 +3932,15 @@
       el.headerModeTitle.textContent = `Bulmaca · #${state.puzzle.id} (${state.puzzle.rating} Elo)`;
       return;
     }
+    if (state.openingFreeMode && !state.activeLesson) {
+      const liveOp = state.openingExplorerData?.position_opening;
+      el.headerModeTitle.textContent = liveOp ? `Açılış Gezgini · ${liveOp.name}` : "Serbest Açılış Gezgini";
+      return;
+    }
     if (state.activeLesson) {
-      el.headerModeTitle.textContent = `Açılış · ${state.activeLesson.name}`;
+      const v = getActiveLessonVariation();
+      const vSuffix = v && !v.is_main ? ` · ${v.name}` : "";
+      el.headerModeTitle.textContent = `Açılış · ${state.activeLesson.name}${vSuffix}`;
       return;
     }
     const labels = {
@@ -3889,11 +3977,8 @@
   }
 
   function switchView(viewName) {
-    if (viewName !== "openings" && state.activeLesson) {
-      state.activeLesson = null;
-      state.practiceHintArrow = null;
-      el.openingsCatalog.classList.remove("hidden");
-      el.openingLessonView.classList.add("hidden");
+    if (viewName !== "openings" && isInOpeningStudio()) {
+      closeOpeningStudioUI();
     }
     if (viewName !== "vs" && state.vsActive) {
       exitVsToLobby();
@@ -4179,7 +4264,11 @@
     renderCurrentPv();
     renderSummary();
     renderOpeningsList();
-    if (state.activeLesson) renderLessonSteps();
+    if (isInOpeningStudio()) {
+      renderLessonSteps();
+      renderOpeningBranchBanner();
+      renderOpeningExplorer();
+    }
     if (state.pvpActive) renderPvpMoves();
     updateExploreBanner();
     if (state.moves.length === 0 && state.draftMoves.length > 0) {
@@ -4399,7 +4488,24 @@
     if (el.prefPremoveRightClick) el.prefPremoveRightClick.checked = state.premoveRightClick;
   }
 
-  // --- Interactive Turkish Openings Trainer ---
+  // --- Interactive Turkish Openings Studio 2.0 (Multi-Variation + 7,982-pos ECO + Live SF19) ---
+  function closeOpeningStudioUI() {
+    state.openingExploreSeq++;
+    state.activeLesson = null;
+    state.activeVariationId = "main";
+    state.openingFreeMode = false;
+    state.lessonPly = 0;
+    state.openingBranch = [];
+    state.openingExplorerData = null;
+    state.openingEngineData = null;
+    state.openingHoverArrow = null;
+    state.practiceHintArrow = null;
+    state.practiceAltPending = null;
+    state.practiceBusy = false;
+    el.openingsCatalog?.classList.remove("hidden");
+    el.openingLessonView?.classList.add("hidden");
+  }
+
   async function loadOpeningsCatalog() {
     const q = el.openingSearch ? el.openingSearch.value.trim() : "";
     try {
@@ -4427,6 +4533,7 @@
       const diffCls = op.difficulty === "Başlangıç" ? "easy" : op.difficulty === "Orta" ? "mid" : "hard";
       const sideText = op.side === "white" ? "Beyaz" : "Siyah";
       const prevMoves = state.notation === "tr" ? op.preview_line_tr : op.preview_line;
+      const varCount = op.variation_count || 1;
 
       const card = document.createElement("div");
       card.className = "opening-card";
@@ -4434,6 +4541,7 @@
         <div class="opening-card-top">
           <div class="opening-card-title">${op.name}</div>
           <div class="opening-card-badges">
+            <span class="diff-pill var-count">${varCount} Varyant</span>
             <span class="diff-pill">${op.eco}</span>
             <span class="diff-pill ${diffCls}">${op.difficulty}</span>
           </div>
@@ -4441,7 +4549,7 @@
         <div class="opening-preview-moves">${sideText} · ${prevMoves}</div>
         <div class="opening-card-desc">${op.summary}</div>
         <div class="opening-card-actions">
-          <button class="btn-xs primary study-btn">İncele (${op.total_plies} hamle)</button>
+          <button class="btn-xs primary study-btn">İncele &amp; Dallan</button>
           <button class="btn-xs practice-btn">Pratik Yap</button>
         </div>
       `;
@@ -4452,28 +4560,89 @@
     }
   }
 
+  function openFreeOpeningExplorer() {
+    state.openingExploreSeq++;
+    state.activeLesson = null;
+    state.activeVariationId = "main";
+    state.openingFreeMode = true;
+    state.lessonMode = "explore";
+    state.lessonPly = 0;
+    state.openingBranch = [];
+    state.openingExplorerData = null;
+    state.openingEngineData = null;
+    state.openingHoverArrow = null;
+    state.practiceHintArrow = null;
+    state.practiceAltPending = null;
+    state.practiceBusy = false;
+    state.flipped = false;
+
+    el.openingsCatalog.classList.add("hidden");
+    el.openingLessonView.classList.remove("hidden");
+    el.lessonTitle.textContent = "Serbest Açılış Gezgini";
+    el.lessonEcoBadge.textContent = "7.982 ECO";
+    el.lessonSummary.textContent =
+      "Tahtada istediğin her açılış hamlesini özgürce oyna — anında tüm kitap alternatiflerini, transpozisyonları ve Stockfish 19 değerlendirmesini gör.";
+    el.lessonVariationsRow.classList.add("hidden");
+    el.lessonIdeasCard.classList.add("hidden");
+    if (el.openingSparSide) el.openingSparSide.value = "white";
+
+    $("lessonModeStudy").classList.add("hidden");
+    $("lessonModePractice").classList.add("hidden");
+    $("lessonModeExplore").classList.remove("hidden");
+    $("lessonModeExplore").classList.add("active");
+    el.practiceBox.classList.add("hidden");
+    el.lessonNavRow.classList.remove("hidden");
+    el.openingExplorerCard.classList.remove("hidden");
+
+    updateHeaderTitle();
+    renderOpeningBranchBanner();
+    renderLessonSteps();
+    renderBoard();
+    refreshOpeningExplorer({ silent: true });
+
+    setStageCoachMessage(
+      "Serbest Açılış Gezgini hazır! Tahtada istediğin açılış hamlesini oyna veya sağdaki kitap alternatiflerinden dilediğine tıkla — tüm yan varyantları birlikte keşfedelim.",
+      { tag: "🧭 Serbest Gezgin", tagColor: "#38bdf8", speak: true }
+    );
+  }
+
   async function openLesson(lessonId, mode = "study") {
     try {
       const res = await fetch(`/api/openings/${encodeURIComponent(lessonId)}`);
       const data = await res.json();
       if (!data.ok || !data.lesson) return;
 
+      state.openingExploreSeq++;
       state.activeLesson = data.lesson;
+      state.activeVariationId = "main";
+      state.openingFreeMode = false;
       state.lessonMode = mode;
       state.lessonPly = 0;
+      state.openingBranch = [];
+      state.openingExplorerData = null;
+      state.openingEngineData = null;
+      state.openingHoverArrow = null;
       state.practiceHintArrow = null;
+      state.practiceAltPending = null;
       state.practiceBusy = false;
       state.flipped = data.lesson.side === "black";
 
       el.openingsCatalog.classList.add("hidden");
       el.openingLessonView.classList.remove("hidden");
+      $("lessonModeStudy").classList.remove("hidden");
+      $("lessonModePractice").classList.remove("hidden");
+      $("lessonModeExplore").classList.remove("hidden");
+      el.lessonIdeasCard.classList.remove("hidden");
+
       el.lessonTitle.textContent = data.lesson.name;
       el.lessonEcoBadge.textContent = `${data.lesson.eco} · ${data.lesson.difficulty}`;
       el.lessonSummary.textContent = data.lesson.summary;
+      if (el.openingSparSide) el.openingSparSide.value = data.lesson.side || "white";
 
       el.lessonIdeasList.innerHTML = (data.lesson.ideas || []).map((i) => `<li>${i}</li>`).join("");
       el.lessonTrapTip.textContent = `İpucu & Tuzak: ${data.lesson.trap_tip}`;
 
+      renderLessonVariations();
       updateHeaderTitle();
       setLessonMode(mode);
     } catch {
@@ -4481,57 +4650,165 @@
     }
   }
 
-  function setLessonMode(mode) {
+  function renderLessonVariations() {
+    if (!el.lessonVariationsRow) return;
+    const vars = state.activeLesson?.variations || [];
+    if (vars.length <= 1) {
+      el.lessonVariationsRow.classList.add("hidden");
+      el.lessonVariationsRow.innerHTML = "";
+      return;
+    }
+    el.lessonVariationsRow.classList.remove("hidden");
+    el.lessonVariationsRow.innerHTML = "";
+    for (const v of vars) {
+      const btn = document.createElement("button");
+      btn.type = "button";
+      btn.className = `var-pill ${v.id === state.activeVariationId ? "active" : ""}`;
+      btn.innerHTML = `<span>${v.is_main ? "★ " : ""}${v.name}</span><span class="var-pill-tag">${v.tag}</span>`;
+      btn.addEventListener("click", () => selectLessonVariation(v.id, 0, true));
+      el.lessonVariationsRow.appendChild(btn);
+    }
+  }
+
+  function selectLessonVariation(varId, targetPly = 0, announce = false) {
     if (!state.activeLesson) return;
-    state.lessonMode = mode;
+    const vars = state.activeLesson.variations || [];
+    const target = vars.find((v) => v.id === varId);
+    if (!target) return;
+
+    state.activeVariationId = target.id;
+    state.openingBranch = [];
     state.practiceHintArrow = null;
+    state.practiceAltPending = null;
     state.practiceBusy = false;
-    $("lessonModeStudy").classList.toggle("active", mode === "study");
-    $("lessonModePractice").classList.toggle("active", mode === "practice");
-    el.practiceBox.classList.toggle("hidden", mode !== "practice");
-    $("lessonPrevBtn").classList.toggle("hidden", mode === "practice");
-    $("lessonNextBtn").classList.toggle("hidden", mode === "practice");
+    el.practiceAltRow?.classList.add("hidden");
 
-    const coach = getCurrentCoach();
-    const sideTr = state.activeLesson.side === "white" ? "Beyaz" : "Siyah";
+    el.lessonSummary.textContent = target.summary || state.activeLesson.summary;
+    renderLessonVariations();
+    updateHeaderTitle();
 
-    if (mode === "study") {
-      state.lessonPly = 0;
-      renderLessonSteps();
-      renderBoard();
-      refreshLegalMoves();
-      setStageCoachMessage(coach.openingStart(state.activeLesson.name), {
-        tag: `📖 ${state.activeLesson.eco} · Ders Modu`,
-        tagColor: "#c084fc",
-        speak: true,
-      });
-    } else {
+    if (state.lessonMode === "practice") {
       state.lessonPly = 0;
       updatePracticeProgress();
+      renderOpeningBranchBanner();
       renderLessonSteps();
       renderBoard();
-      refreshLegalMoves();
+      refreshOpeningExplorer({ silent: true, skipEngine: true });
+      maybeAutoPlayOpponentInPractice();
+      if (announce) showToast(`Pratik varyantı: ${target.name}`);
+    } else {
+      goToLessonPly(Math.max(0, Math.min(target.steps.length, targetPly)), { speakNote: true });
+      if (announce) showToast(`Varyant seçildi: ${target.name}`);
+    }
+  }
+
+  function setLessonMode(mode) {
+    if (!isInOpeningStudio()) return;
+    if (!state.activeLesson && mode !== "explore") {
+      mode = "explore";
+    }
+    state.lessonMode = mode;
+    state.practiceHintArrow = null;
+    state.practiceAltPending = null;
+    state.practiceBusy = false;
+    state.openingHoverArrow = null;
+    el.practiceAltRow?.classList.add("hidden");
+
+    $("lessonModeStudy").classList.toggle("active", mode === "study");
+    $("lessonModePractice").classList.toggle("active", mode === "practice");
+    $("lessonModeExplore").classList.toggle("active", mode === "explore");
+    el.practiceBox.classList.toggle("hidden", mode !== "practice");
+    el.lessonNavRow.classList.toggle("hidden", mode === "practice");
+    el.openingExplorerCard.classList.toggle("hidden", mode === "practice");
+
+    const coach = getCurrentCoach();
+    const sideTr = state.activeLesson?.side === "black" ? "Siyah" : "Beyaz";
+
+    if (mode === "practice" && state.activeLesson) {
+      state.openingBranch = [];
+      state.lessonPly = 0;
+      updatePracticeProgress();
+      renderOpeningBranchBanner();
+      renderLessonSteps();
+      renderBoard();
+      refreshOpeningExplorer({ silent: true, skipEngine: true });
       setStageCoachMessage(coach.practiceStart(state.activeLesson.name, sideTr), {
         tag: `🎯 Pratik · ${sideTr}`,
         tagColor: "#38bdf8",
         speak: true,
       });
-      // If user is practicing Black, auto-play White's first book move!
       maybeAutoPlayOpponentInPractice();
+    } else if (mode === "explore") {
+      renderOpeningBranchBanner();
+      renderLessonSteps();
+      renderBoard();
+      refreshOpeningExplorer({ silent: true });
+      setStageCoachMessage(
+        "Gezgin Modu aktif! Tahtada istediğin her alternatif hamleyi özgürce dene; sağda tüm ECO teori devamlarını ve Stockfish 19 önerilerini canlı görebilirsin.",
+        { tag: "🧭 Açılış Gezgini", tagColor: "#38bdf8" }
+      );
+    } else if (state.activeLesson) {
+      state.openingBranch = [];
+      state.lessonPly = 0;
+      renderOpeningBranchBanner();
+      renderLessonSteps();
+      renderBoard();
+      refreshOpeningExplorer({ silent: true });
+      setStageCoachMessage(
+        `${coach.openingStart(state.activeLesson.name)} İstersen herhangi bir hamlede farklı bir alternatif oynayıp yan varyantları da keşfedebilirsin!`,
+        {
+          tag: `📖 ${state.activeLesson.eco} · İncele & Dallan`,
+          tagColor: "#c084fc",
+          speak: true,
+        }
+      );
     }
   }
 
-  function goToLessonPly(targetPly) {
+  function renderOpeningBranchBanner() {
+    if (!el.openingBranchBanner) return;
+    if (state.openingBranch.length === 0) {
+      el.openingBranchBanner.classList.add("hidden");
+      return;
+    }
+    el.openingBranchBanner.classList.remove("hidden");
+    const liveOp = state.openingExplorerData?.position_opening;
+    if (liveOp) {
+      el.openingBranchEco.textContent = `${liveOp.eco} · ${liveOp.name}`;
+    } else {
+      el.openingBranchEco.textContent = "Kitap Dışı / Özgün Varyant";
+    }
+    const movesStr = state.openingBranch
+      .map((m, idx) =>
+        m.color === "white"
+          ? `${m.move_number}. ${fmtMove(m)}`
+          : idx === 0
+            ? `${m.move_number}... ${fmtMove(m)}`
+            : fmtMove(m)
+      )
+      .join(" ");
+    el.openingBranchMoves.textContent = movesStr;
+    const resetBtn = $("openingBranchResetBtn");
+    if (resetBtn) {
+      resetBtn.textContent = state.activeLesson ? "⟲ Ana Çizgiye Dön" : "⟲ Baştan Başla";
+    }
+  }
+
+  function goToLessonPly(targetPly, opts = {}) {
     if (!state.activeLesson) return;
+    const steps = getActiveLessonSteps();
     const prev = state.lessonPly;
-    const clamped = Math.max(0, Math.min(state.activeLesson.steps.length, targetPly));
+    const wasInBranch = state.openingBranch.length > 0;
+    state.openingBranch = [];
+    const clamped = Math.max(0, Math.min(steps.length, targetPly));
     state.lessonPly = clamped;
     state.selectedSq = null;
+    state.openingHoverArrow = null;
     clearUserDrawings(false);
 
     let animSpec = null;
-    if (clamped === prev + 1 && clamped > 0) {
-      const st = state.activeLesson.steps[clamped - 1];
+    if (!wasInBranch && clamped === prev + 1 && clamped > 0) {
+      const st = steps[clamped - 1];
       const beforePieces = parseFenBoard(st.fen_before).pieces;
       animSpec = {
         from: st.from,
@@ -4542,8 +4819,8 @@
         isCheckmate: st.is_checkmate,
       };
       playMoveReactionSound(st);
-    } else if (clamped === prev - 1 && prev > 0) {
-      const st = state.activeLesson.steps[prev - 1];
+    } else if (!wasInBranch && clamped === prev - 1 && prev > 0) {
+      const st = steps[prev - 1];
       animSpec = {
         from: st.to,
         to: st.from,
@@ -4551,10 +4828,13 @@
       };
     }
 
+    renderOpeningBranchBanner();
     renderLessonSteps();
     renderBoard(animSpec);
-    refreshLegalMoves();
+    refreshOpeningExplorer({ silent: true });
 
+    const v = getActiveLessonVariation();
+    const vTitle = v && !v.is_main ? v.name : state.activeLesson.name;
     if (clamped === 0) {
       const coach = getCurrentCoach();
       setStageCoachMessage(coach.openingStart(state.activeLesson.name), {
@@ -4562,27 +4842,99 @@
         tagColor: "#c084fc",
       });
     } else {
-      const st = state.activeLesson.steps[clamped - 1];
+      const st = steps[clamped - 1];
       const prefix = st.color === "white" ? `${st.move_number}.` : `${st.move_number}...`;
       setStageCoachMessage(`${prefix} ${fmtMove(st)} — ${st.note}`, {
-        tag: `📖 ${state.activeLesson.name} (${clamped}/${state.activeLesson.steps.length})`,
+        tag: `📖 ${vTitle} (${clamped}/${steps.length})`,
         tagColor: "#22c55e",
-        speak: true,
+        speak: opts.speakNote !== false,
+      });
+    }
+  }
+
+  function stepOpeningBackward() {
+    if (!isInOpeningStudio()) return;
+    if (state.openingBranch.length > 0) {
+      undoOpeningBranchMove();
+    } else if (state.activeLesson) {
+      goToLessonPly(state.lessonPly - 1);
+    }
+  }
+
+  function stepOpeningForward() {
+    if (!isInOpeningStudio()) return;
+    if (state.openingBranch.length === 0 && state.activeLesson) {
+      const steps = getActiveLessonSteps();
+      if (state.lessonPly < steps.length) {
+        goToLessonPly(state.lessonPly + 1);
+        return;
+      }
+    }
+    // Inside a branch, at end of lesson, or in Free Explorer: play top book/engine continuation!
+    const topBook = state.openingExplorerData?.continuations?.[0];
+    if (topBook?.uci) {
+      handleOpeningStudioMove(topBook.uci);
+      return;
+    }
+    const topEng = state.openingEngineData?.pv_lines?.[0]?.first_uci;
+    if (topEng) {
+      handleOpeningStudioMove(topEng);
+    }
+  }
+
+  function undoOpeningBranchMove() {
+    if (!state.openingBranch.length) return;
+    const popped = state.openingBranch.pop();
+    state.selectedSq = null;
+    state.openingHoverArrow = null;
+    const animSpec = popped ? { from: popped.to, to: popped.from } : null;
+    renderOpeningBranchBanner();
+    renderLessonSteps();
+    renderBoard(animSpec);
+    refreshOpeningExplorer({ silent: true });
+    if (state.openingBranch.length === 0 && state.activeLesson) {
+      goToLessonPly(state.lessonPly, { speakNote: false });
+    }
+  }
+
+  function resetOpeningBranch() {
+    state.openingBranch = [];
+    state.selectedSq = null;
+    state.openingHoverArrow = null;
+    if (state.activeLesson) {
+      goToLessonPly(state.lessonPly, { speakNote: false });
+    } else {
+      renderOpeningBranchBanner();
+      renderLessonSteps();
+      renderBoard();
+      refreshOpeningExplorer({ silent: true });
+      setStageCoachMessage("Başlangıç konumuna dönüldü — yeni bir açılış fikri dene!", {
+        tag: "🧭 Serbest Gezgin",
+        tagColor: "#38bdf8",
       });
     }
   }
 
   function renderLessonSteps() {
-    if (!state.activeLesson || !el.lessonStepsWrap) return;
+    if (!el.lessonStepsWrap || !isInOpeningStudio()) return;
     el.lessonStepsWrap.innerHTML = "";
-    const isPractice = state.lessonMode === "practice";
+    const isPractice = state.activeLesson && state.lessonMode === "practice";
+    const steps = state.activeLesson ? getActiveLessonSteps() : [];
+    const inBranch = state.openingBranch.length > 0;
 
-    for (const st of state.activeLesson.steps) {
+    if (!steps.length && !inBranch) {
+      el.lessonStepsWrap.innerHTML = `<span class="muted-tag">Tahtadan ilk hamleni oyna veya aşağıdan bir kitap hamlesi seç.</span>`;
+      return;
+    }
+
+    const showCount = inBranch ? state.lessonPly : steps.length;
+    for (let i = 0; i < showCount; i++) {
+      const st = steps[i];
       const btn = document.createElement("button");
       const label = st.color === "white" ? `${st.move_number}. ${fmtMove(st)}` : fmtMove(st);
       let cls = "step-chip";
-      if (st.ply === state.lessonPly) cls += " active";
-      else if (st.ply < state.lessonPly) cls += " done";
+      if (!inBranch && st.ply === state.lessonPly) cls += " active";
+      else if (st.ply <= state.lessonPly) cls += " done";
       else if (isPractice) cls += " locked";
 
       btn.className = cls;
@@ -4592,18 +4944,332 @@
       }
       el.lessonStepsWrap.appendChild(btn);
     }
+
+    for (let i = 0; i < state.openingBranch.length; i++) {
+      const bm = state.openingBranch[i];
+      const btn = document.createElement("button");
+      const label =
+        bm.color === "white"
+          ? `${bm.move_number}. ${fmtMove(bm)}`
+          : i === 0
+            ? `${bm.move_number}... ${fmtMove(bm)}`
+            : fmtMove(bm);
+      btn.className = `step-chip branch ${i === state.openingBranch.length - 1 ? "active" : ""}`;
+      btn.textContent = label;
+      btn.title = "Bu hamleye geri dönüp farklı bir alternatif dene";
+      btn.addEventListener("click", () => {
+        state.openingBranch = state.openingBranch.slice(0, i + 1);
+        state.openingHoverArrow = null;
+        renderOpeningBranchBanner();
+        renderLessonSteps();
+        renderBoard();
+        refreshOpeningExplorer({ silent: true });
+      });
+      el.lessonStepsWrap.appendChild(btn);
+    }
+  }
+
+  async function refreshOpeningExplorer(opts = {}) {
+    if (!isInOpeningStudio()) return;
+    const fen = getActiveFen();
+    const seq = ++state.openingExploreSeq;
+
+    // 1. Instant 7,982-position ECO + 64-variation book lookup (~8ms)
+    try {
+      const res = await fetch("/api/openings/explore", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          fen,
+          lesson_id: state.activeLesson?.id || null,
+          variation_id: state.activeLesson ? state.activeVariationId : null,
+        }),
+      });
+      const data = await res.json();
+      if (!data.ok || seq !== state.openingExploreSeq || !isInOpeningStudio()) return;
+
+      state.openingExplorerData = data;
+      if (data.legal_moves) {
+        state.legalMoves = data.legal_moves;
+      }
+      renderOpeningBranchBanner();
+      renderOpeningExplorer();
+      renderArrows();
+      updateHeaderTitle();
+
+      if (opts.announceMove) {
+        const mv = opts.announceMove;
+        const prefix = mv.color === "white" ? `${mv.move_number}.` : `${mv.move_number}...`;
+        const op = data.position_opening;
+        if (op) {
+          setStageCoachMessage(
+            `Alternatif hamle: ${prefix} ${fmtMove(mv)}! Bu devamla "${op.name}" (${op.eco}) konumuna geçtin. Aşağıdaki kitap devamlarına bakabilir veya istediğin hamleyi deneyebilirsin.`,
+            { tag: `🌿 ${op.eco} · ${op.name}`, tagColor: "#10b981", speak: true }
+          );
+        } else {
+          setStageCoachMessage(
+            `Özgün hamle: ${prefix} ${fmtMove(mv)}! Kitap teorisinden çıktın — Stockfish 19 konumu anlık olarak değerlendiriyor.`,
+            { tag: "🧪 Özgün Varyant", tagColor: "#38bdf8", speak: true }
+          );
+        }
+      }
+    } catch {
+      // ignore network error
+    }
+
+    // 2. Live Stockfish 19 evaluation + Top-3 continuations (async, non-blocking!)
+    if (opts.skipEngine || !state.openingSfEnabled || state.lessonMode === "practice") {
+      if (!state.openingSfEnabled) {
+        state.openingEngineData = null;
+        renderOpeningEnginePanel();
+      }
+      return;
+    }
+
+    try {
+      const res = await fetch("/api/position", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ fen, depth: 13, time_limit: 0.22, multipv: 3 }),
+      });
+      const data = await res.json();
+      if (!data.ok || seq !== state.openingExploreSeq || !isInOpeningStudio()) return;
+      state.openingEngineData = data.analysis;
+      renderOpeningEnginePanel();
+      renderEvalBar();
+      renderArrows();
+
+      if (opts.announceMove && data.analysis) {
+        const mv = opts.announceMove;
+        const ev = data.analysis;
+        const moverWhite = mv.color === "white";
+        const winPctForMover = moverWhite ? ev.win_pct : 100 - ev.win_pct;
+        const bestReply = ev.pv_lines?.[0]
+          ? state.notation === "tr"
+            ? ev.pv_lines[0].first_tr_san || ev.pv_lines[0].first_san
+            : ev.pv_lines[0].first_san
+          : null;
+        const op = state.openingExplorerData?.position_opening;
+        if (winPctForMover < 35) {
+          const warnMsg = `Dikkat! ${fmtMove(mv)} hamlesi riskli görünüyor (Stockfish: ${ev.display}). Rakip ${bestReply || "en iyi yanıtla"} üstünlük kurabilir — Geri Al ile başka bir alternatif dene!`;
+          setStageCoachMessage(warnMsg, { tag: `⚠ Riskli · ${ev.display}`, tagColor: "#f97316", speak: true });
+        } else if (!op && bestReply) {
+          setStageCoachMessage(
+            `İlginç alternatif: ${fmtMove(mv)} (Stockfish: ${ev.display}). Rakip için en güçlü devam ${bestReply} görünüyor — oynamaya devam et!`,
+            { tag: `🤖 SF19 · ${ev.display}`, tagColor: "#22d3ee" }
+          );
+        }
+      }
+    } catch {
+      // ignore
+    }
+  }
+
+  function renderOpeningExplorer() {
+    if (!el.openingBookList || !isInOpeningStudio()) return;
+    const data = state.openingExplorerData;
+    const posOp = data?.position_opening;
+    const conts = data?.continuations || [];
+
+    if (el.openingLivePositionName) {
+      if (posOp) {
+        el.openingLivePositionName.innerHTML = `Konum: <strong>${posOp.eco} · ${posOp.name}</strong> — İstediğin hamleyi tahtada oyna veya aşağıdan seç.`;
+      } else if (state.openingBranch.length > 0 || state.lessonPly > 0) {
+        el.openingLivePositionName.innerHTML = `Kitap teorisi dışı özgün konum — <strong>Stockfish 19</strong> ile serbestçe analiz edebilirsin.`;
+      } else {
+        el.openingLivePositionName.innerHTML = `Başlangıç konumu — tahtada istediğin açılışı başlat veya aşağıdan seç.`;
+      }
+    }
+
+    el.openingBookList.innerHTML = "";
+    if (!conts.length) {
+      el.openingBookList.innerHTML = `<div class="moves-empty">Bu konumda kayıtlı kitap devamı bitti — aşağıdaki Stockfish 19 önerilerini veya tahtada istediğin hamleyi oynayabilirsin!</div>`;
+    } else {
+      for (const c of conts) {
+        const row = document.createElement("button");
+        row.type = "button";
+        row.className = `book-move-row ${c.badge === "main" ? "is-main" : c.badge === "variation" ? "is-variation" : ""}`;
+        const sanTxt = state.notation === "tr" ? c.tr_san || c.san : c.san;
+        const depthTxt = c.branch_count > 0 ? `${c.branch_count} devam` : c.eco || "";
+        const titleTxt = c.variation_name || c.opening_name || "";
+        row.innerHTML = `
+          <div class="book-move-head">
+            <span class="book-move-san">${sanTxt}</span>
+            <span class="book-move-badge ${c.badge}">${c.badge_label}</span>
+            <span class="book-move-name">${titleTxt}</span>
+            <span class="book-move-depth">${depthTxt}</span>
+          </div>
+          ${c.note ? `<div class="book-move-note">${c.note}</div>` : ""}
+        `;
+        row.addEventListener("mouseenter", () => {
+          const clr =
+            c.badge === "main"
+              ? "#22c55e"
+              : c.badge === "variation"
+                ? "#10b981"
+                : c.badge === "gambit"
+                  ? "#fb7185"
+                  : "#38bdf8";
+          state.openingHoverArrow = { from: c.from, to: c.to, color: clr };
+          renderArrows();
+        });
+        row.addEventListener("mouseleave", () => {
+          state.openingHoverArrow = null;
+          renderArrows();
+        });
+        row.addEventListener("click", () => {
+          state.openingHoverArrow = null;
+          handleOpeningStudioMove(c.uci);
+        });
+        el.openingBookList.appendChild(row);
+      }
+    }
+
+    renderOpeningEnginePanel();
+  }
+
+  function renderOpeningEnginePanel() {
+    if (!el.openingEngineList || !el.openingLiveEval) return;
+    if (!state.openingSfEnabled) {
+      el.openingLiveEval.textContent = "Kapalı";
+      el.openingLiveEval.className = "opening-eval-badge";
+      el.openingEngineSection?.classList.add("hidden");
+      return;
+    }
+    el.openingEngineSection?.classList.remove("hidden");
+    const ev = state.openingEngineData;
+    if (!ev) {
+      el.openingLiveEval.textContent = "…";
+      el.openingLiveEval.className = "opening-eval-badge";
+      el.openingEngineDepth.textContent = "Hesaplanıyor…";
+      el.openingEngineList.innerHTML = "";
+      return;
+    }
+
+    el.openingLiveEval.textContent = ev.display || "0.00";
+    const cpEq = ev.cp_equiv ?? 0;
+    el.openingLiveEval.className = `opening-eval-badge ${cpEq >= 40 ? "pos" : cpEq <= -40 ? "neg" : ""}`;
+    el.openingEngineDepth.textContent = `d${ev.depth || 13}`;
+
+    el.openingEngineList.innerHTML = "";
+    const lines = (ev.pv_lines || []).slice(0, 3);
+    for (let i = 0; i < lines.length; i++) {
+      const pv = lines[i];
+      if (!pv.first_uci) continue;
+      const chip = document.createElement("button");
+      chip.type = "button";
+      chip.className = "engine-move-chip";
+      const mvTxt = state.notation === "tr" ? pv.first_tr_san || pv.first_san : pv.first_san;
+      chip.innerHTML = `<span>${i + 1}. ${mvTxt}</span><span class="eng-ev">${pv.display}</span>`;
+      chip.title = (state.notation === "tr" ? pv.tr_san : pv.san || []).slice(0, 5).join(" ");
+      chip.addEventListener("mouseenter", () => {
+        if (pv.first_from && pv.first_to) {
+          state.openingHoverArrow = { from: pv.first_from, to: pv.first_to, color: "#22d3ee" };
+          renderArrows();
+        }
+      });
+      chip.addEventListener("mouseleave", () => {
+        state.openingHoverArrow = null;
+        renderArrows();
+      });
+      chip.addEventListener("click", () => {
+        state.openingHoverArrow = null;
+        handleOpeningStudioMove(pv.first_uci);
+      });
+      el.openingEngineList.appendChild(chip);
+    }
+  }
+
+  async function handleOpeningStudioMove(uci) {
+    if (!isInOpeningStudio()) return;
+    state.selectedSq = null;
+    state.openingHoverArrow = null;
+
+    // 1. If sitting on a lesson variation (not branched yet), check exact match or named sideline switch!
+    if (state.activeLesson && state.openingBranch.length === 0) {
+      const steps = getActiveLessonSteps();
+      const nextSt = steps[state.lessonPly];
+      if (nextSt && nextSt.uci === uci) {
+        goToLessonPly(state.lessonPly + 1);
+        return;
+      }
+
+      const currFenKey = getActiveFen().split(" ").slice(0, 4).join(" ");
+      for (const v of state.activeLesson.variations || []) {
+        if (v.id === state.activeVariationId) continue;
+        const candSt = v.steps?.[state.lessonPly];
+        if (candSt && candSt.uci === uci && candSt.fen_before.split(" ").slice(0, 4).join(" ") === currFenKey) {
+          selectLessonVariation(v.id, state.lessonPly + 1, false);
+          showToast(`🌿 Yan varyanta geçildi: ${v.name}`);
+          return;
+        }
+      }
+    }
+
+    // 2. Execute ANY legal alternative move freely via /api/make-move and branch!
+    const fenBefore = getActiveFen();
+    const beforeParsed = parseFenBoard(fenBefore);
+    const fenParts = fenBefore.split(" ");
+    const moveNum = parseInt(fenParts[5] || "1", 10) || 1;
+    const turnColor = beforeParsed.turn;
+
+    try {
+      const res = await fetch("/api/make-move", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ fen: fenBefore, uci }),
+      });
+      const data = await res.json();
+      if (!data.ok) {
+        renderBoard();
+        return;
+      }
+
+      const movedPiece = beforeParsed.pieces[data.from];
+      const isCastleMove =
+        (movedPiece === "K" || movedPiece === "k") &&
+        Math.abs(FILES.indexOf(data.from[0]) - FILES.indexOf(data.to[0])) === 2;
+      const animSpec = {
+        from: data.from,
+        to: data.to,
+        rook: isCastleMove ? getCastlingRookSquares(data, false) : null,
+        isCapture: data.is_capture,
+        capturedPiece: data.is_capture ? beforeParsed.pieces[data.to] || null : null,
+        isCheckmate: data.is_checkmate,
+      };
+
+      const branchEntry = {
+        ...data,
+        fen_before: fenBefore,
+        fen_after: data.fen,
+        is_castling: isCastleMove,
+        move_number: moveNum,
+        color: turnColor,
+      };
+      state.openingBranch.push(branchEntry);
+      state.legalMoves = data.legal_moves || {};
+      playMoveReactionSound(branchEntry);
+
+      renderOpeningBranchBanner();
+      renderLessonSteps();
+      renderBoard(animSpec);
+      refreshOpeningExplorer({ announceMove: branchEntry });
+    } catch {
+      renderBoard();
+    }
   }
 
   function updatePracticeProgress() {
     if (!state.activeLesson) return;
-    const total = state.activeLesson.steps.length;
+    const steps = getActiveLessonSteps();
+    const total = steps.length;
     const done = state.lessonPly;
     el.practiceCounter.textContent = `${done} / ${total}`;
     el.practiceProgress.style.width = `${Math.round((done / Math.max(1, total)) * 100)}%`;
     if (done >= total) {
       el.practiceStatus.textContent = "🎉 Açılış tamamlandı! Harika iş!";
     } else {
-      const next = state.activeLesson.steps[done];
+      const next = steps[done];
       const isUserTurn = next.color === state.activeLesson.side;
       el.practiceStatus.textContent = isUserTurn
         ? "Sıra sende — doğru açılış hamlesini tahtada oyna!"
@@ -4613,8 +5279,9 @@
 
   function maybeAutoPlayOpponentInPractice() {
     if (!state.activeLesson || state.lessonMode !== "practice") return;
-    if (state.lessonPly >= state.activeLesson.steps.length) return;
-    const next = state.activeLesson.steps[state.lessonPly];
+    const steps = getActiveLessonSteps();
+    if (state.lessonPly >= steps.length) return;
+    const next = steps[state.lessonPly];
     if (next.color === state.activeLesson.side) return;
 
     state.practiceBusy = true;
@@ -4636,9 +5303,9 @@
       updatePracticeProgress();
       renderLessonSteps();
       renderBoard(animSpec);
-      refreshLegalMoves();
+      refreshOpeningExplorer({ silent: true, skipEngine: true });
 
-      if (state.lessonPly >= state.activeLesson.steps.length) {
+      if (state.lessonPly >= steps.length) {
         const coach = getCurrentCoach();
         setStageCoachMessage(coach.practiceDone(state.activeLesson.name), {
           tag: "🏆 Pratik Tamamlandı!",
@@ -4652,14 +5319,17 @@
 
   function handleOpeningPracticeMove(uci) {
     if (!state.activeLesson || state.practiceBusy) return;
-    if (state.lessonPly >= state.activeLesson.steps.length) return;
+    const steps = getActiveLessonSteps();
+    if (state.lessonPly >= steps.length) return;
 
-    const expected = state.activeLesson.steps[state.lessonPly];
+    const expected = steps[state.lessonPly];
     const coach = getCurrentCoach();
     state.selectedSq = null;
 
     if (uci === expected.uci) {
       state.practiceHintArrow = null;
+      state.practiceAltPending = null;
+      el.practiceAltRow?.classList.add("hidden");
       const beforePieces = parseFenBoard(expected.fen_before).pieces;
       state.lessonPly++;
       const animSpec = {
@@ -4673,9 +5343,9 @@
       updatePracticeProgress();
       renderLessonSteps();
       renderBoard(animSpec);
-      refreshLegalMoves();
+      refreshOpeningExplorer({ silent: true, skipEngine: true });
 
-      if (state.lessonPly >= state.activeLesson.steps.length) {
+      if (state.lessonPly >= steps.length) {
         setStageCoachMessage(coach.practiceDone(state.activeLesson.name), {
           tag: "🏆 Tebrikler!",
           tagColor: "#22c55e",
@@ -4695,17 +5365,104 @@
         }
         maybeAutoPlayOpponentInPractice();
       }
-    } else {
-      playSound("capture");
-      const hintPiece = `${expected.from} karesindeki taşı hareket ettirmeyi dene`;
-      setStageCoachMessage(coach.practiceWrong(hintPiece), {
-        tag: "Tekrar Dene",
-        tagColor: "#fb923c",
-        speak: true,
-      });
-      showCoachEmote("king_shock", "Tekrar Dene!", { duration: 2400 });
-      renderBoard();
+      return;
     }
+
+    if (state.practiceFlexible) {
+      const altCont = (state.openingExplorerData?.continuations || []).find((c) => c.uci === uci);
+      if (altCont) {
+        playSound("move");
+        state.practiceAltPending = { uci, cont: altCont };
+        const altMoveTxt = state.notation === "tr" ? altCont.tr_san || altCont.san : altCont.san;
+        const altLabel = altCont.variation_name || altCont.opening_name || "Kitap Teorisi";
+        el.practiceAltText.textContent = `${altMoveTxt} (${altLabel}) geçerli bir alternatif!`;
+        el.practiceAltRow?.classList.remove("hidden");
+        setStageCoachMessage(
+          `Güzel alternatif! ${altMoveTxt} (${altLabel}) da geçerli bir teori hamlesi. Seçili çizgi için farklı bir hamle deneyebilir ya da "Bu Daldan Devam Et" diyerek bu varyantı keşfedebilirsin!`,
+          { tag: `💡 Alternatif · ${altMoveTxt}`, tagColor: "#38bdf8", speak: true }
+        );
+        renderBoard();
+        return;
+      }
+    }
+
+    playSound("capture");
+    state.practiceAltPending = null;
+    el.practiceAltRow?.classList.add("hidden");
+    const hintPiece = `${expected.from} karesindeki taşı hareket ettirmeyi dene`;
+    setStageCoachMessage(coach.practiceWrong(hintPiece), {
+      tag: "Tekrar Dene",
+      tagColor: "#fb923c",
+      speak: true,
+    });
+    showCoachEmote("king_shock", "Tekrar Dene!", { duration: 2400 });
+    renderBoard();
+  }
+
+  function getOpeningPlayedMovesList() {
+    const out = [];
+    if (state.activeLesson) {
+      const steps = getActiveLessonSteps();
+      const upto = state.openingBranch.length > 0 ? state.lessonPly : state.lessonPly || steps.length;
+      for (let i = 0; i < Math.min(upto, steps.length); i++) {
+        out.push(steps[i]);
+      }
+    }
+    for (const bm of state.openingBranch) {
+      out.push(bm);
+    }
+    return out;
+  }
+
+  function launchOpeningSparringMatch() {
+    if (!isInOpeningStudio()) return;
+    const botId = el.openingSparElo?.value || "bot_1000";
+    const userSide = el.openingSparSide?.value || state.activeLesson?.side || "white";
+    const startFen = getActiveFen();
+    const liveOp = state.openingExplorerData?.position_opening;
+    const openingLabel = liveOp?.name || state.activeLesson?.name || "Özel Açılış Konumu";
+
+    const playedSteps = [];
+    if (state.activeLesson) {
+      const steps = getActiveLessonSteps();
+      for (let i = 0; i < Math.min(state.lessonPly, steps.length); i++) {
+        const s = steps[i];
+        playedSteps.push({
+          move_number: s.move_number,
+          color: s.color,
+          san: s.san,
+          tr_san: s.tr_san,
+          uci: s.uci,
+          from: s.from,
+          to: s.to,
+          fen_after: s.fen_after,
+        });
+      }
+    }
+    for (const bm of state.openingBranch) {
+      playedSteps.push({
+        move_number: bm.move_number,
+        color: bm.color,
+        san: bm.san,
+        tr_san: bm.tr_san,
+        uci: bm.uci,
+        from: bm.from,
+        to: bm.to,
+        fen_after: bm.fen,
+      });
+    }
+
+    const allOpps = [...(state.vsOpponents.bots || []), ...(state.vsOpponents.grandmasters || [])];
+    const opp = allOpps.find((x) => x.id === botId) || allOpps[3] || { id: botId, name: "Amatör Bot", elo: 1000, type: "bot" };
+
+    switchView("vs");
+    startVsMatch(opp, {
+      startFen,
+      userColor: userSide,
+      openingLabel,
+      preMoves: playedSteps,
+    });
+    showToast(`⚔️ ${openingLabel} konumundan ${opp.name} (${opp.elo} Elo) ile maç başladı!`);
   }
 
   function setVoiceStyle(vstyle) {
@@ -5676,19 +6433,20 @@
     return Math.round(minMs + Math.random() * (maxMs - minMs));
   }
 
-  function startVsMatch(opponent) {
+  function startVsMatch(opponent, opts = {}) {
     stopAutoplay();
     state.vsMatchSeq++;
-    state.activeLesson = null;
+    closeOpeningStudioUI();
     state.vsActive = true;
     state.vsOpponent = opponent;
+    const requestedColor = opts.userColor || state.vsPreferredColor;
     state.vsUserColor =
-      state.vsPreferredColor === "random"
+      requestedColor === "random"
         ? Math.random() < 0.5 ? "white" : "black"
-        : state.vsPreferredColor;
+        : requestedColor;
     state.flipped = state.vsUserColor === "black";
-    state.vsFen = START_FEN;
-    state.vsHistory = [];
+    state.vsFen = opts.startFen || START_FEN;
+    state.vsHistory = Array.isArray(opts.preMoves) ? [...opts.preMoves] : [];
     state.vsEval = { win_pct: 50, bar_pct: 50, display: "0.00" };
     state.vsThinking = false;
     state.vsGameOver = false;
@@ -5698,12 +6456,15 @@
     state.premoveSelectedSq = null;
     clearUserDrawings(false);
     state.selectedSq = null;
-    state.legalMoves = state.vsUserColor === "white" ? START_WHITE_LEGAL_MOVES : {};
+    const startTurn = parseFenBoard(state.vsFen).turn;
+    state.legalMoves = state.vsFen === START_FEN && state.vsUserColor === "white" ? START_WHITE_LEGAL_MOVES : {};
 
     state.headers = {
       White: state.vsUserColor === "white" ? "Sen" : opponent.name,
       Black: state.vsUserColor === "black" ? "Sen" : opponent.name,
-      Event: `VS Maç — ${opponent.name} (${opponent.elo} Elo)`,
+      Event: opts.openingLabel
+        ? `Açılış Pratik VS (${opts.openingLabel}) — ${opponent.name}`
+        : `VS Maç — ${opponent.name} (${opponent.elo} Elo)`,
       Result: "*",
     };
 
@@ -5719,9 +6480,13 @@
     updateHeaderTitle();
 
     const coach = getCurrentCoach();
-    const startBanter = opponent.banter?.start || `${opponent.elo} Elo seviyesinde hazırım! Güzel bir maç olsun.`;
+    const startBanter = opts.openingLabel
+      ? `${opts.openingLabel} konumundan harika bir düello! Bakalım bu açılışı ortaoyunda nasıl sürdüreceksin.`
+      : opponent.banter?.start || `${opponent.elo} Elo seviyesinde hazırım! Güzel bir maç olsun.`;
     appendVsChat("opponent", opponent.name, window.getOpponentAvatar(opponent), startBanter);
-    const coachStart = `${opponent.name} (${opponent.elo} Elo) ile maça başladık! Merkeze hâkim ol, taşlarını hızlı geliştir — her hamlede yanındayım.`;
+    const coachStart = opts.openingLabel
+      ? `${opts.openingLabel} konumundan ${opponent.name} (${opponent.elo} Elo) ile pratik maç başladı! Planına sadık kal — her hamlede yanındayım.`
+      : `${opponent.name} (${opponent.elo} Elo) ile maça başladık! Merkeze hâkim ol, taşlarını hızlı geliştir — her hamlede yanındayım.`;
     appendVsChat("coach", coach.name, coach.avatar, coachStart);
     setStageCoachMessage(coachStart, { tag: `VS · ${opponent.name} (${opponent.elo})`, tagColor: "#10b981", speak: true });
     if (state.voiceCoachOn && startBanter) {
@@ -5731,10 +6496,12 @@
     renderBoard();
     playSound("game_start");
 
-    if (state.vsUserColor === "black") {
+    if (startTurn !== state.vsUserColor) {
       requestVsBotMove();
     } else {
-      el.vsStatusText.textContent = "Sıra sende — Beyaz ile ilk hamleni oyna!";
+      el.vsStatusText.textContent = opts.openingLabel
+        ? `Sıra sende — ${opts.openingLabel} konumundan hamleni oyna!`
+        : "Sıra sende — Beyaz ile ilk hamleni oyna!";
       refreshLegalMoves();
     }
   }
@@ -7448,7 +8215,8 @@
       }
     });
 
-    // Openings Trainer Controls
+    // Openings Studio 2.0 Controls
+    $("openFreeExplorerBtn")?.addEventListener("click", () => openFreeOpeningExplorer());
     el.openingSearch.addEventListener("input", () => {
       clearTimeout(el.openingSearch._t);
       el.openingSearch._t = setTimeout(loadOpeningsCatalog, 160);
@@ -7462,10 +8230,7 @@
       });
     });
     $("lessonBackBtn").addEventListener("click", () => {
-      state.activeLesson = null;
-      state.practiceHintArrow = null;
-      el.openingLessonView.classList.add("hidden");
-      el.openingsCatalog.classList.remove("hidden");
+      closeOpeningStudioUI();
       updateHeaderTitle();
       renderBoard();
       refreshLegalMoves();
@@ -7474,11 +8239,27 @@
     });
     $("lessonModeStudy").addEventListener("click", () => setLessonMode("study"));
     $("lessonModePractice").addEventListener("click", () => setLessonMode("practice"));
-    $("lessonPrevBtn").addEventListener("click", () => goToLessonPly(state.lessonPly - 1));
-    $("lessonNextBtn").addEventListener("click", () => goToLessonPly(state.lessonPly + 1));
+    $("lessonModeExplore")?.addEventListener("click", () => setLessonMode("explore"));
+    $("lessonPrevBtn").addEventListener("click", () => stepOpeningBackward());
+    $("lessonNextBtn").addEventListener("click", () => stepOpeningForward());
+    $("openingBranchUndoBtn")?.addEventListener("click", () => undoOpeningBranchMove());
+    $("openingBranchResetBtn")?.addEventListener("click", () => resetOpeningBranch());
+    el.openingSfToggleBtn?.addEventListener("click", () => {
+      state.openingSfEnabled = !state.openingSfEnabled;
+      el.openingSfToggleBtn.classList.toggle("active", state.openingSfEnabled);
+      if (state.openingSfEnabled) {
+        refreshOpeningExplorer({ silent: true });
+      } else {
+        state.openingEngineData = null;
+        renderOpeningEnginePanel();
+        renderArrows();
+      }
+    });
     $("practiceHintBtn").addEventListener("click", () => {
-      if (!state.activeLesson || state.lessonPly >= state.activeLesson.steps.length) return;
-      const exp = state.activeLesson.steps[state.lessonPly];
+      if (!state.activeLesson) return;
+      const steps = getActiveLessonSteps();
+      if (state.lessonPly >= steps.length) return;
+      const exp = steps[state.lessonPly];
       state.practiceHintArrow = { from: exp.from, to: exp.to };
       renderArrows();
       setStageCoachMessage(`İpucu: ${fmtMove(exp)} — ${exp.note}`, {
@@ -7487,17 +8268,50 @@
       });
     });
     $("practiceRestartBtn").addEventListener("click", () => setLessonMode("practice"));
+    el.practiceFlexToggle?.addEventListener("click", () => {
+      state.practiceFlexible = !state.practiceFlexible;
+      el.practiceFlexToggle.classList.toggle("active", state.practiceFlexible);
+      el.practiceFlexToggle.textContent = state.practiceFlexible ? "Esnek: Açık" : "Tam Ezber";
+      showToast(
+        state.practiceFlexible
+          ? "Esnek Pratik açık — geçerli alternatif hamleler tanınır."
+          : "Tam Ezber modu — sadece seçili çizginin hamlesi kabul edilir."
+      );
+    });
+    $("practiceContinueAltBtn")?.addEventListener("click", () => {
+      if (!state.practiceAltPending) return;
+      const { uci, cont } = state.practiceAltPending;
+      const savedPly = state.lessonPly;
+      state.practiceAltPending = null;
+      el.practiceAltRow?.classList.add("hidden");
+      if (cont?.variation_id && state.activeLesson) {
+        setLessonMode("study");
+        selectLessonVariation(cont.variation_id, savedPly + 1, true);
+      } else {
+        state.lessonMode = "study";
+        $("lessonModeStudy").classList.add("active");
+        $("lessonModePractice").classList.remove("active");
+        el.practiceBox.classList.add("hidden");
+        el.lessonNavRow.classList.remove("hidden");
+        el.openingExplorerCard.classList.remove("hidden");
+        handleOpeningStudioMove(uci);
+      }
+    });
+    $("openingSparBtn")?.addEventListener("click", () => launchOpeningSparringMatch());
     $("lessonAnalyzeSfBtn").addEventListener("click", () => {
-      if (!state.activeLesson) return;
-      const pgnMoves = state.activeLesson.steps
+      if (!isInOpeningStudio()) return;
+      const played = getOpeningPlayedMovesList();
+      if (!played.length) {
+        showToast("Analiz etmek için en az 1 hamle oyna.");
+        return;
+      }
+      const pgnMoves = played
         .map((s) => (s.color === "white" ? `${s.move_number}. ${s.san}` : s.san))
         .join(" ");
       el.movesInput.value = pgnMoves;
       el.fenInput.value = "";
       state.currentSource = "manual";
-      state.activeLesson = null;
-      el.openingLessonView.classList.add("hidden");
-      el.openingsCatalog.classList.remove("hidden");
+      closeOpeningStudioUI();
       startAnalysis();
     });
 
@@ -7603,26 +8417,34 @@
       loadHistoryList();
     });
 
-    // Transport buttons (work for both Match Analysis and Opening Lesson Study!)
+    // Transport buttons (work for Match Analysis, Opening Lessons, Alternative Branches & Free Explorer!)
     $("btnFirst").addEventListener("click", () => {
       stopAutoplay();
-      if (state.activeLesson && state.lessonMode === "study") goToLessonPly(0);
-      else goToPly(0);
+      if (isInOpeningStudio() && state.lessonMode !== "practice") {
+        state.openingBranch = [];
+        if (state.activeLesson) goToLessonPly(0);
+        else resetOpeningBranch();
+      } else {
+        goToPly(0);
+      }
     });
     $("btnPrev").addEventListener("click", () => {
       stopAutoplay();
-      if (state.activeLesson && state.lessonMode === "study") goToLessonPly(state.lessonPly - 1);
+      if (isInOpeningStudio() && state.lessonMode !== "practice") stepOpeningBackward();
       else goToPly(state.currentPly - 1);
     });
     $("btnNext").addEventListener("click", () => {
       stopAutoplay();
-      if (state.activeLesson && state.lessonMode === "study") goToLessonPly(state.lessonPly + 1);
+      if (isInOpeningStudio() && state.lessonMode !== "practice") stepOpeningForward();
       else goToPly(state.currentPly + 1);
     });
     $("btnLast").addEventListener("click", () => {
       stopAutoplay();
-      if (state.activeLesson && state.lessonMode === "study") goToLessonPly(state.activeLesson.steps.length);
-      else goToPly(state.moves.length);
+      if (isInOpeningStudio() && state.lessonMode !== "practice" && state.activeLesson) {
+        goToLessonPly(getActiveLessonSteps().length);
+      } else {
+        goToPly(state.moves.length);
+      }
     });
     el.btnPlay.addEventListener("click", toggleAutoplay);
     $("btnFlip").addEventListener("click", () => {
@@ -7780,24 +8602,32 @@
       if (ev.key === "ArrowLeft") {
         ev.preventDefault();
         stopAutoplay();
-        if (state.activeLesson && state.lessonMode === "study") goToLessonPly(state.lessonPly - 1);
+        if (isInOpeningStudio() && state.lessonMode !== "practice") stepOpeningBackward();
         else if (state.exploring) undoExploreMove();
         else goToPly(state.currentPly - 1);
       } else if (ev.key === "ArrowRight") {
         ev.preventDefault();
         stopAutoplay();
-        if (state.activeLesson && state.lessonMode === "study") goToLessonPly(state.lessonPly + 1);
+        if (isInOpeningStudio() && state.lessonMode !== "practice") stepOpeningForward();
         else if (!state.exploring) goToPly(state.currentPly + 1);
       } else if (ev.key === "Home") {
         ev.preventDefault();
         stopAutoplay();
-        if (state.activeLesson && state.lessonMode === "study") goToLessonPly(0);
-        else goToPly(0);
+        if (isInOpeningStudio() && state.lessonMode !== "practice") {
+          state.openingBranch = [];
+          if (state.activeLesson) goToLessonPly(0);
+          else resetOpeningBranch();
+        } else {
+          goToPly(0);
+        }
       } else if (ev.key === "End") {
         ev.preventDefault();
         stopAutoplay();
-        if (state.activeLesson && state.lessonMode === "study") goToLessonPly(state.activeLesson.steps.length);
-        else goToPly(state.moves.length);
+        if (isInOpeningStudio() && state.lessonMode !== "practice" && state.activeLesson) {
+          goToLessonPly(getActiveLessonSteps().length);
+        } else {
+          goToPly(state.moves.length);
+        }
       } else if (ev.key === "f" || ev.key === "F") {
         state.flipped = !state.flipped;
         renderBoard();

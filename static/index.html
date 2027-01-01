@@ -8,7 +8,7 @@
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500;600;700&display=swap" />
-  <link rel="stylesheet" href="/styles.css?v=worlds1" />
+  <link rel="stylesheet" href="/styles.css?v=openings2" />
 </head>
 <body class="theme-vintage">
   <div class="app-shell">
@@ -938,23 +938,28 @@
             </div>
           </div>
 
-          <!-- VIEW 3: OPENINGS ACADEMY -->
+          <!-- VIEW 3: OPENINGS ACADEMY 2.0 (MULTI-VARIATION + 7,982-POS ECO EXPLORER + BOT SPARRING) -->
           <div class="view-pane" id="view-openings">
             <div class="openings-catalog" id="openingsCatalog">
               <div class="panel-header">
                 <div>
                   <h2 class="panel-title">Açılış Akademisi</h2>
-                  <p class="panel-sub">20 temel açılış · Adım adım Türkçe anlatım ve pratik</p>
+                  <p class="panel-sub">24 açılış · 64 varyant · 7.982 ECO konumu &amp; canlı Stockfish 19</p>
                 </div>
               </div>
               <div class="openings-toolbar">
-                <input id="openingSearch" type="text" placeholder="Açılış ara (İtalyan, Sicilya, Londra…)" />
+                <button id="openFreeExplorerBtn" class="btn-primary full-width opening-free-cta">
+                  <svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"/><polygon points="16.24 7.76 14.12 14.12 7.76 16.24 9.88 9.88 16.24 7.76"/></svg>
+                  <span>Serbest Açılış Gezgini (Tüm Alternatifleri Dene)</span>
+                </button>
+                <input id="openingSearch" type="text" placeholder="Açılış, varyant veya ECO ara (İtalyan, Evans, Najdorf…)" />
                 <div class="cat-pills" id="openingCatPills">
                   <button class="filter-btn active" data-cat="all">Tümü</button>
                   <button class="filter-btn" data-cat="white_e4">Beyaz 1.e4</button>
                   <button class="filter-btn" data-cat="black_e4">Siyah 1.e4</button>
                   <button class="filter-btn" data-cat="white_d4">Beyaz 1.d4</button>
                   <button class="filter-btn" data-cat="black_d4">Siyah 1.d4</button>
+                  <button class="filter-btn" data-cat="gambit">Gambitler</button>
                 </div>
               </div>
               <div class="pane-scroll">
@@ -964,10 +969,11 @@
 
             <div class="opening-lesson-view hidden" id="openingLessonView">
               <div class="lesson-topbar">
-                <button id="lessonBackBtn" class="btn-xs ghost">← Tüm Açılışlar</button>
+                <button id="lessonBackBtn" class="btn-xs ghost">← Katalog</button>
                 <div class="segmented compact">
                   <button id="lessonModeStudy" class="seg-btn active">İncele</button>
-                  <button id="lessonModePractice" class="seg-btn">Pratik Yap</button>
+                  <button id="lessonModePractice" class="seg-btn">Pratik</button>
+                  <button id="lessonModeExplore" class="seg-btn">Gezgin</button>
                 </div>
               </div>
 
@@ -979,6 +985,23 @@
                   </div>
                   <p class="hint" id="lessonSummary"></p>
 
+                  <!-- Named Sidelines / Variations Switcher -->
+                  <div class="lesson-variations-row hidden" id="lessonVariationsRow"></div>
+
+                  <!-- Live Alternative Branch Banner (appears whenever user plays a custom alternative move!) -->
+                  <div class="opening-branch-banner hidden" id="openingBranchBanner">
+                    <div class="opening-branch-top">
+                      <span class="opening-branch-pill">Alternatif Dal</span>
+                      <span class="opening-branch-eco" id="openingBranchEco"></span>
+                    </div>
+                    <div class="opening-branch-moves" id="openingBranchMoves"></div>
+                    <div class="opening-branch-actions">
+                      <button id="openingBranchUndoBtn" class="btn-xs">↩ Geri Al</button>
+                      <button id="openingBranchResetBtn" class="btn-xs primary">⟲ Ana Çizgiye Dön</button>
+                    </div>
+                  </div>
+
+                  <!-- Interactive Smart Practice Box -->
                   <div class="practice-box hidden" id="practiceBox">
                     <div class="practice-head">
                       <span id="practiceStatus">Sıra sende — doğru hamleyi tahtada oyna!</span>
@@ -987,33 +1010,86 @@
                     <div class="progress-track">
                       <div class="progress-fill" id="practiceProgress" style="width:0%"></div>
                     </div>
+                    <div class="practice-alt-row hidden" id="practiceAltRow">
+                      <span id="practiceAltText">Geçerli alternatif hamle!</span>
+                      <button id="practiceContinueAltBtn" class="btn-xs primary">Bu Daldan Devam Et →</button>
+                    </div>
                     <div class="practice-actions">
-                      <button id="practiceHintBtn" class="btn-xs primary">İpucu Göster</button>
-                      <button id="practiceRestartBtn" class="btn-xs">Baştan Başla</button>
+                      <button id="practiceHintBtn" class="btn-xs primary">İpucu</button>
+                      <button id="practiceRestartBtn" class="btn-xs">Baştan</button>
+                      <button id="practiceFlexToggle" class="btn-xs active" title="Esnek mod: geçerli teori alternatiflerini tanır ve dallanmaya izin verir">Esnek: Açık</button>
                     </div>
                   </div>
 
                   <div class="lesson-steps-wrap" id="lessonStepsWrap"></div>
 
-                  <div class="cta-row">
-                    <button id="lessonPrevBtn" class="btn-secondary">Önceki</button>
-                    <button id="lessonNextBtn" class="btn-primary">Sonraki Hamle</button>
+                  <div class="cta-row" id="lessonNavRow">
+                    <button id="lessonPrevBtn" class="btn-secondary">← Önceki</button>
+                    <button id="lessonNextBtn" class="btn-primary">Sonraki Hamle →</button>
                   </div>
                 </div>
 
-                <div class="card">
+                <!-- LIVE ALTERNATIVE MOVES: 7,982-POSITION ECO BOOK + STOCKFISH 19 -->
+                <div class="card opening-explorer-card" id="openingExplorerCard">
                   <div class="card-head">
-                    <h3>Ana Fikirler ve Plan</h3>
+                    <h3>Alternatif Hamleler &amp; Teori</h3>
+                    <div class="opening-explorer-tools">
+                      <span class="opening-eval-badge" id="openingLiveEval">0.00</span>
+                      <button id="openingSfToggleBtn" class="btn-xs active" title="Stockfish 19 canlı değerlendirmesini aç/kapat">SF19</button>
+                    </div>
                   </div>
+                  <div class="opening-live-pos" id="openingLivePositionName">
+                    Tahtada istediğin herhangi bir yasal hamleyi oynayabilir veya aşağıdan seçebilirsin.
+                  </div>
+
+                  <div class="opening-book-list" id="openingBookList">
+                    <div class="moves-empty">Kitap devam yolları yükleniyor…</div>
+                  </div>
+
+                  <div class="opening-engine-section" id="openingEngineSection">
+                    <div class="opening-engine-head">
+                      <span>Stockfish 19 Önerileri</span>
+                      <span class="muted-tag" id="openingEngineDepth"></span>
+                    </div>
+                    <div class="opening-engine-list" id="openingEngineList"></div>
+                  </div>
+                </div>
+
+                <!-- SPARRING FROM THIS EXACT OPENING POSITION + FULL ANALYSIS -->
+                <div class="card opening-spar-card">
+                  <div class="card-head">
+                    <h3>Bu Konumdan Pratik Maç &amp; Analiz</h3>
+                    <span class="muted-tag">Mevcut tahta</span>
+                  </div>
+                  <div class="opening-spar-row">
+                    <select id="openingSparElo" title="Bot Elo seviyesi">
+                      <option value="bot_600">600 · Meraklı Bot</option>
+                      <option value="bot_800">800 · Çırak Bot</option>
+                      <option value="bot_1000" selected>1000 · Amatör Bot</option>
+                      <option value="bot_1200">1200 · Gelişen Bot</option>
+                      <option value="bot_1400">1400 · Kulüp Botu</option>
+                      <option value="bot_1800">1800 · Turnuva Botu</option>
+                      <option value="bot_2200">2200 · FIDE Ustası</option>
+                    </select>
+                    <select id="openingSparSide" title="Oynayacağın taraf">
+                      <option value="white">Beyaz</option>
+                      <option value="black">Siyah</option>
+                    </select>
+                  </div>
+                  <div class="cta-row">
+                    <button id="openingSparBtn" class="btn-primary">Botla Buradan Oyna</button>
+                    <button id="lessonAnalyzeSfBtn" class="btn-secondary">Stockfish Analiz</button>
+                  </div>
+                </div>
+
+                <details class="card opening-ideas-details" id="lessonIdeasCard" open>
+                  <summary class="opening-ideas-summary">
+                    <span>Ana Fikirler ve Tuzaklar</span>
+                    <span class="muted-tag">Rehber</span>
+                  </summary>
                   <ul class="ideas-list" id="lessonIdeasList"></ul>
                   <div class="trap-tip-box" id="lessonTrapTip"></div>
-                </div>
-
-                <div class="card">
-                  <button id="lessonAnalyzeSfBtn" class="btn-secondary full-width">
-                    Bu Açılışı Stockfish 19 ile Analiz Et
-                  </button>
-                </div>
+                </details>
               </div>
             </div>
           </div>
@@ -1305,6 +1381,6 @@
   <script src="/pieces.js?v=themes5"></script>
   <script src="/coaches.js?v=sabo2"></script>
   <script src="/opponents.js"></script>
-  <script src="/app.js?v=importfix1"></script>
+  <script src="/app.js?v=openings2"></script>
 </body>
 </html>
